@@ -1,0 +1,85 @@
+# whkdrc - port of .config/skhd/skhdrc (yabai) to komorebi.
+# Mod key is VIRTUAL alt (physical Ctrl after the PowerToys KBM swap).
+# oem_1 = ; key (skhd 0x29), oem_7 = ' key (skhd 0x27). Verify with whkd debug if needed.
+# powershell (5.1, always on PATH) not pwsh: whkd spawns this shell for every
+# binding, and a whkd started with a stale PATH silently runs nothing.
+.shell powershell
+
+# --- Workspaces: focus + leftmost window (via helper) ---
+alt + 1 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 0
+alt + 2 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 1
+alt + 3 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 2
+alt + 4 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 3
+alt + 5 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 4
+alt + 6 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 5
+alt + 7 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 6
+alt + 8 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 7
+alt + 9 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 8
+alt + 0 : powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.config\komorebi\focus-first.ps1" -Workspace 9
+
+# --- Cycle workspaces (also the three-finger swipe target, see README) ---
+ctrl + alt + Right : komorebic cycle-workspace next
+ctrl + alt + Left : komorebic cycle-workspace previous
+# If Windows virtual-desktop switching keys are ever sent, turn them into
+# workspace cycling instead (there should only ever be ONE Windows desktop).
+lwin + ctrl + Right : komorebic cycle-workspace next
+lwin + ctrl + Left : komorebic cycle-workspace previous
+
+# --- Send window to workspace + follow ---
+alt + shift + 1 : komorebic send-to-workspace 0
+alt + shift + 2 : komorebic send-to-workspace 1
+alt + shift + 3 : komorebic send-to-workspace 2
+alt + shift + 4 : komorebic send-to-workspace 3
+alt + shift + 5 : komorebic send-to-workspace 4
+alt + shift + 6 : komorebic send-to-workspace 5
+alt + shift + 7 : komorebic send-to-workspace 6
+alt + shift + 8 : komorebic send-to-workspace 7
+alt + shift + 9 : komorebic send-to-workspace 8
+alt + shift + 0 : komorebic send-to-workspace 9
+alt + shift + p : komorebic cycle-send-to-workspace previous
+alt + shift + n : komorebic cycle-send-to-workspace next
+
+# --- Directional focus (j/k/l/;) ---
+alt + j : komorebic focus left
+alt + k : komorebic focus down
+alt + l : komorebic focus up
+alt + oem_1 : komorebic focus right
+alt + h : komorebic focus-container-window-index 0
+alt + oem_7 : komorebic retile
+
+# --- Float / zoom ---
+alt + space : komorebic toggle-float
+alt + f : komorebic toggle-monocle
+alt + shift + f : komorebic toggle-maximise
+
+# --- Move (warp) ---
+alt + shift + j : komorebic move left
+alt + shift + k : komorebic move down
+alt + shift + l : komorebic move up
+alt + shift + oem_1 : komorebic move right
+
+# --- Layout ---
+alt + shift + s : komorebic flip-layout horizontal
+alt + shift + x : komorebic flip-layout horizontal
+alt + shift + y : komorebic flip-layout vertical
+
+# --- Stacks ---
+shift + ctrl + j : komorebic stack left
+shift + ctrl + k : komorebic stack down
+shift + ctrl + l : komorebic stack up
+shift + ctrl + oem_1 : komorebic stack right
+shift + ctrl + n : komorebic cycle-stack next
+shift + ctrl + p : komorebic cycle-stack previous
+
+# --- Resize / balance / gaps ---
+ctrl + alt + j : komorebic resize-axis horizontal decrease
+ctrl + alt + oem_1 : komorebic resize-axis horizontal increase
+ctrl + alt + k : komorebic resize-axis vertical increase
+ctrl + alt + l : komorebic resize-axis vertical decrease
+ctrl + alt + e : komorebic retile
+ctrl + alt + g : komorebic toggle-workspace-layer
+
+# --- Unportable (kept commented, see README gaps) ---
+# shift + ctrl + alt + j/k/l/oem_1/s : insertion point - no komorebi equivalent
+# alt + s / alt + v : insert + new window - no universal Windows new-window key
+# alt + shift + space : sketchybar toggle - no SketchyBar on Windows (YASB is always-on)

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/master/schema.asc.json",
+  "Calculator": {
+    "floating": [{ "kind": "Exe", "id": "CalculatorApp.exe", "matching_strategy": "Equals" }]
+  },
+  "Calculator (legacy)": {
+    "floating": [{ "kind": "Exe", "id": "calc.exe", "matching_strategy": "Equals" }]
+  },
+  "Settings": {
+    "floating": [{ "kind": "Exe", "id": "SystemSettings.exe", "matching_strategy": "Equals" }]
+  },
+  "VLC": {
+    "floating": [{ "kind": "Exe", "id": "vlc.exe", "matching_strategy": "Equals" }]
+  },
+  "Steam": {
+    "floating": [{ "kind": "Exe", "id": "steam.exe", "matching_strategy": "Equals" }]
+  },
+  "Zoom": {
+    "floating": [{ "kind": "Exe", "id": "Zoom.exe", "matching_strategy": "Equals" }]
+  },
+  "LibreOffice": {
+    "floating": [{ "kind": "Exe", "id": "soffice.exe", "matching_strategy": "Equals" }]
+  },
+  "Task Manager": {
+    "floating": [{ "kind": "Exe", "id": "Taskmgr.exe", "matching_strategy": "Equals" }]
+  },
+  "Camera": {
+    "floating": [{ "kind": "Exe", "id": "WindowsCamera.exe", "matching_strategy": "Equals" }]
+  },
+  "Microsoft Store": {
+    "floating": [{ "kind": "Exe", "id": "WinStore.App.exe", "matching_strategy": "Equals" }]
+  },
+  "7-Zip": {
+    "floating": [{ "kind": "Exe", "id": "7zFM.exe", "matching_strategy": "Equals" }]
+  },
+  "System Information": {
+    "floating": [{ "kind": "Exe", "id": "msinfo32.exe", "matching_strategy": "Equals" }]
+  },
+  "Explorer dialogs": {
+    "floating": [{ "kind": "Title", "id": "^(Copy|Connect|Move|Info|Preferences)", "matching_strategy": "Regex" }]
+  },
+  "Save dialogs": {
+    "floating": [{ "kind": "Title", "id": "Select file to save to", "matching_strategy": "Equals" }]
+  }
+}

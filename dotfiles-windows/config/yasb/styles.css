@@ -1,0 +1,32 @@
+/* YASB Mocha - port of SketchyBar (FelixKratz/dotfiles + this repo's Mocha fork).
+   Measured from .config/sketchybar: bar 40px, pills 28px / radius 9, pill bg
+   surface0 #313244 with surface1 #45475a outline, generous in-pill padding,
+   front-app is plain bold text with NO pill. Qt CSS subset: rgba(), no hex alpha. */
+* { font-family: "JetBrainsMono NF", "Segoe UI"; font-size: 13px; color: #cdd6f4; }
+.yasb-bar { background-color: rgba(30, 30, 46, 0.94); padding: 0 8px; }
+.widget { background-color: #313244; border: 1px solid #45475a; border-radius: 9px; padding: 0 10px; margin: 6px 4px; min-height: 28px; }
+.widget .label { font-weight: 600; }
+.widget .icon { font-size: 15px; font-weight: 700; padding-right: 5px; }
+
+/* Spaces: number pills like spaces.lua (bg1 pill, red number + grey outline when active) */
+.komorebi-workspaces { padding: 0 4px; }
+.komorebi-workspaces .ws-btn { background-color: #313244; border: 1px solid #45475a; border-radius: 9px; color: #cdd6f4; font-weight: 600; font-size: 13px; padding: 0 13px; margin: 0 4px; min-height: 28px; }
+.komorebi-workspaces .ws-btn.populated { color: #bac2de; }
+.komorebi-workspaces .ws-btn.active { color: #f38ba8; border-color: #7f849c; }
+
+/* Front app: SketchyBar front_app - plain heavy text, no background, no icon */
+.active-window-widget { background-color: transparent; border: none; padding: 0 10px; margin: 6px 2px; }
+.active-window-widget .label { font-weight: 800; font-size: 13px; }
+
+/* Right widgets */
+.cpu-widget .label, .memory-widget .label, .weather-widget .label { font-size: 11px; font-weight: 700; }
+.media-widget .label { font-size: 12px; }
+.volume-widget .label, .battery-widget .label, .wifi-widget .label { font-size: 12px; }
+.battery-widget .label { color: #a6e3a1; }
+
+/* Calendar: SketchyBar calendar pill is surface1 #45475a, at the far right */
+.clock-widget { background-color: #45475a; border-color: #45475a; padding: 0 12px; }
+.clock-widget .label { font-weight: 700; font-size: 12px; }
+
+.systray { background: transparent; border: none; }
+QToolTip { background-color: rgba(30, 30, 46, 0.92); border: 1px solid #7f849c; border-radius: 9px; color: #cdd6f4; }

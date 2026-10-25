@@ -1,0 +1,12 @@
+[Variables]
+Font=JetBrainsMono NF
+Text=205,214,244
+Sub=166,173,200
+Grey=127,132,156
+Mauve=203,166,247
+Red=243,139,168
+Green=166,227,161
+Blue=137,180,250
+Yellow=249,226,175
+Bg=17,17,27,140
+Border=205,214,244,190

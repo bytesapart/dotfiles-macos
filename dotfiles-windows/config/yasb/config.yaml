@@ -1,0 +1,129 @@
+﻿# YASB - port of SketchyBar (40px Mocha bar). Only wiki-verified widgets enabled.
+watch_stylesheet: true
+watch_config: true
+debug: false
+bars:
+  main-bar:
+    enabled: true
+    screens: ["*"]
+    class_name: "yasb-bar"
+    alignment:
+      position: "top"
+      center: false
+    blur_effect:
+      enabled: false
+    window_flags:
+      always_on_top: false
+      windows_app_bar: true
+    dimensions:
+      width: "100%"
+      height: 40
+    padding:
+      top: 0
+      left: 2
+      bottom: 0
+      right: 2
+    widgets:
+      left: ["komorebi_workspaces", "active_window"]
+      center: []
+      right: ["media", "cpu", "memory", "wifi", "volume", "battery", "clock"]
+widgets:
+  komorebi_workspaces:
+    type: "komorebi.workspaces.WorkspaceWidget"
+    options:
+      label_offline: "Komorebi Offline"
+      label_workspace_btn: "{index}"
+      label_workspace_active_btn: "{index}"
+      label_workspace_populated_btn: "{index}"
+      label_default_name: "{index}"
+      label_zero_index: false
+      hide_empty_workspaces: false
+      hide_if_offline: false
+  active_window:
+    type: "yasb.active_window.ActiveWindowWidget"
+    options:
+      label: "{win[app_name]}"
+      label_alt: "{win[title]}"
+      label_no_window: ""
+      label_icon: false
+      max_length: 48
+  media:
+    type: "yasb.media.MediaWidget"
+    options:
+      label: "{title}"
+      label_alt: "{artist}"
+      max_field_size:
+        label: 8
+        label_alt: 10
+      show_thumbnail: true
+  weather:
+    type: "yasb.weather.WeatherWidget"
+    options:
+      label: "{location} {temp}"
+      # TODO: set your own key/location; mac source used keyless wttr.in.
+      api_key: ""
+      location: "London"
+  cpu:
+    type: "yasb.cpu.CpuWidget"
+    options:
+      label: "cpu {info[percent][total]}%"
+      update_interval: 2000
+  memory:
+    type: "yasb.memory.MemoryWidget"
+    options:
+      label: "mem {virtual_mem_free}"
+      # TODO: verify format token against installed YASB (aim: percent used).
+  wifi:
+    type: "yasb.wifi.WifiWidget"
+    options:
+      label: "{wifi_name}"
+  volume:
+    type: "yasb.volume.VolumeWidget"
+    options:
+      label: "{icon} {level}"
+      label_alt: "{level}"
+  battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      label: "{icon} {percent}%"
+  systray:
+    type: "yasb.systray.SystrayWidget"
+    options:
+      class_name: "systray"
+      label_collapsed: "v"
+      label_expanded: ">"
+      label_position: "left"
+      icon_size: 16
+      pin_click_modifier: "alt"
+      show_unpinned: false
+      show_unpinned_button: true
+      show_in_popup: true
+      icons_per_row: 5
+      hide_icons: []
+  clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      label: "{%a. %d %b. %H:%M}"
+      label_alt: "{%H:%M:%S}"
+  # TODO (defined, not in bar): enable only if you want a taskbar in center.
+  # taskbar:
+  #   type: "yasb.taskbar.TaskbarWidget"
+  #   options: {icon_size: 18, tooltip: true, hide_empty: true}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
