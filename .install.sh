@@ -29,6 +29,7 @@ brew install ripgrep
 brew install bear
 brew install mas
 brew install gh
+brew install node
 brew install ifstat
 brew install switchaudio-osx
 brew install skhd
@@ -64,6 +65,7 @@ brew install svim
 brew install lazygit
 brew install wireguard-go
 brew install dooit
+brew install sst/tap/opencode
 
 ### Custom HEAD only forks
 brew install fnnn --head # nnn fork (changed colors, keymappings)
@@ -92,6 +94,7 @@ brew install --cask sloth
 ### Nice to have
 brew install --cask alfred
 brew install --cask spotify
+brew install --cask stablyai/orca/orca
 
 ### Fonts
 brew install --cask sf-symbols
@@ -104,6 +107,11 @@ brew install --cask font-fira-code
 # Mac App Store Apps
 echo "Installing Mac App Store Apps..."
 mas install 497799835 #xCode
+
+# AI coding CLIs (not available via brew)
+echo "Installing AI coding CLIs..."
+npm install -g @anthropic-ai/claude-code
+curl -fsSL https://dev.meta.ai/install.sh | bash
 
 # macOS Settings
 echo "Changing macOS defaults..."
