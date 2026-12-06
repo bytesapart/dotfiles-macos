@@ -66,6 +66,7 @@ brew install lazygit
 brew install wireguard-go
 brew install dooit
 brew install sst/tap/opencode
+brew install herdr
 
 ### Custom HEAD only forks
 brew install fnnn --head # nnn fork (changed colors, keymappings)
