@@ -1,0 +1,7 @@
+onboarding = false
+
+[keys]
+# Cmd+B as the prefix (first entry is shown in the status bar); kitty also
+# maps cmd+b -> ctrl+b (kitty.conf), so it works even when the Cmd modifier
+# is not passed through to the pane. ctrl+b keeps working.
+prefix = ["cmd+b", "ctrl+b"]
