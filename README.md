@@ -141,8 +141,11 @@ SHA-256, and this section becomes unnecessary.
   status items don't fit. `scripts/bartender.sh` moves every icon
   (system ones included; sketchybar already shows Wi-Fi/battery/clock)
   and every new one into Bartender's hidden section, so the bar never
-  overflows and Bartender's `…` is the only expander. Its Bartender Bar
-  auto-closes 1 s after the cursor leaves it.
+  overflows and Bartender's `…` is the only expander. That `…` is also a
+  SketchyBar item (`items/bartender.lua`, right of the date) that runs
+  `toggle bartender`, so the native bar can stay hidden; the Bartender
+  Bar auto-closes 1 s after the cursor leaves it. Keep Bartender's own
+  menu bar item enabled, or the AppleScript toggle does nothing.
 * **Transparent native menu bar:** turned opaque via
   `defaults write -g SLSMenuBarUseBlurredAppearance -bool true` (System
   Settings → Menu Bar → Show menu bar background).
