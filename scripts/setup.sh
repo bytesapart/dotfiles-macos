@@ -92,5 +92,10 @@ defaults write NSGlobalDomain _HIHideMenuBar -bool true
 say "Rebuilding theme caches…"
 bat cache --build 2>/dev/null || true
 
+# 8. Startup bloat ---------------------------------------------------------------
+# Only touches apps that are installed; asks for sudo once for system daemons.
+say "Disabling background bloat at login (scripts/disable-startup-bloat.sh)…"
+zsh "$REPO/scripts/disable-startup-bloat.sh"
+
 say "Setup done. Now the permission pass (needs your clicks):"
 zsh "$REPO/scripts/permissions.sh"

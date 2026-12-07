@@ -212,6 +212,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `scripts/setup.sh` | One-script rice: Brewfile delta, yabai27, services, widgets, wallpapers, holzBar |
 | `scripts/Brewfile` | Rice package delta (`brew bundle`) |
 | `scripts/permissions.sh` | Guided TCC pass (called by setup.sh; safe to re-run) |
+| `scripts/disable-startup-bloat.sh` | Stops Adobe CC/Acrobat, CleanMyMac, Logitech G HUB, updaters, Quest launcher, JetBrains Toolbox, Notion/Steam login items from starting at login; skips anything not installed. `--dry-run`, `--undo` |
 | `assets/wallpapers/` (133) | Catppuccin-Mocha rotation set → `~/Pictures/Wallpapers/Mocha/` |
 | `assets/holzbar-mocha.holzbarprofile` | Menu layout: every icon into the dropdown shelf |
 
@@ -219,7 +220,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 
 ```sh
 zsh .install.sh          # base: brew, fonts, defaults, services, configs
-zsh scripts/setup.sh     # rice: packages, yabai27, widgets, wallpapers, holzBar + permission pass
+zsh scripts/setup.sh     # rice: packages, yabai27, widgets, wallpapers, holzBar, startup-bloat off + permission pass
 ```
 
 `setup.sh` is idempotent. Three things cannot be scripted and need one
