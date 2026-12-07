@@ -1,0 +1,76 @@
+#!/bin/zsh
+# Bartender 7 as the only menu bar manager (macOS 27 "Golden Gate" mode).
+#
+# macOS 27 collapses status icons that don't fit behind its own "<<"
+# overflow button. Bartender only prevents that if it actually hides items,
+# so this: shows Bartender's own "..." item, keeps only Wi-Fi, battery,
+# Control Centre and the clock visible, moves every other known icon into
+# Bartender's hidden section, and sends new icons there too. Also turns on
+# the native menu bar background (System Settings > Menu Bar), which is
+# otherwise transparent and unreadable over the wallpaper.
+#
+# Safe to re-run. Your previous Bartender prefs are exported first to
+# ~/Library/Preferences/bartender-prefs-backup-<date>.plist.
+set -u
+DOMAIN=com.surteesstudios.Bartender
+
+defaults write NSGlobalDomain SLSMenuBarUseBlurredAppearance -bool true
+
+if [[ ! -d "/Applications/Bartender 7.app" ]]; then
+  print "Bartender 7 not installed (brew install --cask bartender); skipping its config."
+  exit 0
+fi
+
+if pgrep -x "Bartender 7" >/dev/null; then
+  osascript -e 'tell application "Bartender 7" to quit' >/dev/null 2>&1
+  for _ in {1..20}; do pgrep -x "Bartender 7" >/dev/null || break; sleep 0.3; done
+fi
+
+defaults export $DOMAIN "$HOME/Library/Preferences/bartender-prefs-backup-$(date +%Y%m%d-%H%M%S).plist" 2>/dev/null
+
+tmp=$(mktemp -t bartender).plist
+defaults export $DOMAIN "$tmp" 2>/dev/null || plutil -create xml1 "$tmp"
+python3 -I - "$tmp" <<'PY'
+import json, plistlib, sys
+path = sys.argv[1]
+with open(path, 'rb') as f:
+    d = plistlib.load(f)
+
+def j(key, default):
+    v = d.get(key)
+    try:
+        return json.loads(v) if v else default
+    except (TypeError, ValueError):
+        return default
+
+keep = {'plist:module:Battery', 'plist:module:BentoBox-0',
+        'plist:module:Clock', 'plist:module:WiFi'}
+hidden = list(d.get('GoldenGateHiddenItemOrderKeys', []))
+for r in j('GoldenGateColdStartCatalogV1', {}).get('catalog', {}).get('records', []):
+    k = r.get('stableIdentity', '')
+    if k and k not in keep and 'surteesstudios.Bartender' not in k and k not in hidden:
+        hidden.append(k)
+
+placement = {'section': 'hidden'}
+profiles = j('GoldenGateProfiles', [])
+sel = d.get('GoldenGateSelectedProfileID', 'default')
+for p in profiles:
+    if p.get('id') == sel:
+        p['hiddenItemOrderKeys'] = hidden
+        p['newItemsPlacement'] = placement
+if profiles:
+    d['GoldenGateProfiles'] = json.dumps(profiles).encode()
+d['GoldenGateHiddenItemOrderKeys'] = hidden
+d['GoldenGateNewItemsPlacement'] = json.dumps(placement).encode()
+d['GoldenGateHideBartenderMenuBarItem'] = False
+with open(path, 'wb') as f:
+    plistlib.dump(d, f)
+print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")
+PY
+defaults import $DOMAIN "$tmp" && rm -f "$tmp"
+
+if ! osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "Bartender 7"; then
+  osascript -e 'tell application "System Events" to make login item at end with properties {path:"/Applications/Bartender 7.app", hidden:false}' >/dev/null
+fi
+open -a "Bartender 7"
+exit 0

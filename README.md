@@ -137,9 +137,14 @@ SHA-256, and this section becomes unnecessary.
   rule without `SETENV` rejects. `kitty.conf` sets
   `shell_integration enabled no-sudo`.
 * **`<<` in the native menu bar** is macOS 27's built-in overflow
-  button, not a menu-bar manager's. There is no setting to turn it off;
-  it only appears when the status items don't fit, so trim items (System
-  Settings → Menu Bar, or Bartender's hidden section) to make it go away.
+  button. There is no setting to turn it off; it only appears when the
+  status items don't fit. `scripts/bartender.sh` moves every icon except
+  Wi-Fi/battery/Control Centre/clock into Bartender's hidden section
+  (and new icons too), so the bar never overflows and Bartender's `…` is
+  the only expander.
+* **Transparent native menu bar:** turned opaque via
+  `defaults write -g SLSMenuBarUseBlurredAppearance -bool true` (System
+  Settings → Menu Bar → Show menu bar background).
 
 ## Keybindings
 
@@ -212,31 +217,30 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `.config/btop/themes/`, `.config/lazygit/`, `.config/fastfetch/` | TUI themes/config (btop, lazygit, fastfetch) |
 | `yabai-macos27.patch`, `install_yabai_macos27.sh`, `yabai_verify_offsets.py` | macOS 27 yabai fix |
 | `install_sketchybar.sh` | Upstream SketchyBar-only installer |
-| `scripts/setup.sh` | One-script rice: Brewfile delta, yabai27, services, widgets, wallpapers, holzBar |
+| `scripts/setup.sh` | One-script rice: Brewfile delta, yabai27, services, widgets, wallpapers, Bartender |
 | `scripts/Brewfile` | Rice package delta (`brew bundle`) |
 | `scripts/permissions.sh` | Guided TCC pass (called by setup.sh; safe to re-run) |
 | `scripts/disable-startup-bloat.sh` | Stops Adobe CC/Acrobat, CleanMyMac, Logitech G HUB, updaters, Quest launcher, JetBrains Toolbox, Notion/Steam login items from starting at login; skips anything not installed. `--dry-run`, `--undo` |
 | `assets/wallpapers/` (133) | Catppuccin-Mocha rotation set → `~/Pictures/Wallpapers/Mocha/` |
-| `assets/holzbar-mocha.holzbarprofile` | Menu layout: every icon into the dropdown shelf |
+| `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: shows its `…`, hides every icon but Wi-Fi/battery/Control Centre/clock (so macOS never shows `<<`), turns on the menu bar background |
 
 ## Reproduce this Mac
 
 ```sh
 zsh .install.sh          # base: brew, fonts, defaults, services, configs
-zsh scripts/setup.sh     # rice: packages, yabai27, widgets, wallpapers, holzBar, startup-bloat off + permission pass
+zsh scripts/setup.sh     # rice: packages, yabai27, widgets, wallpapers, Bartender, startup-bloat off + permission pass
 ```
 
 `setup.sh` is idempotent. Three things cannot be scripted and need one
 click each (the script opens the right pane and waits):
 
-1. TCC flips in `scripts/permissions.sh` (Accessibility for yabai/skhd/holzBar,
-   optional Screen Recording for holzBar) — verified functionally where possible.
+1. TCC flips in `scripts/permissions.sh` (Accessibility for yabai/skhd/Bartender,
+   Screen Recording for Bartender) — verified functionally where possible.
 2. Wallpaper rotation: Settings → Wallpaper → Add Photo… → Choose Folder… →
    `~/Pictures/Wallpapers/Mocha`, Shuffle + Every 30 Minutes + Randomly +
    Show on all Spaces.
-3. holzBar layout: `open "holzbar://settings"` → Menu Bar Layout →
-   Import Profile… → `assets/holzbar-mocha.holzbarprofile`.
-   Then log out/in once (autohide native bar takes effect).
+3. Log out/in once (autohide native bar takes effect). Re-run
+   `zsh scripts/bartender.sh` after installing new menu bar apps.
 
 ## Credits
 

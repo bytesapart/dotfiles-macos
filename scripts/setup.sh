@@ -71,21 +71,13 @@ print "  $(ls "$ROT" | grep -v '^\.' | wc -l | tr -d ' ') images in $ROT"
 mkdir -p "$HOME/Pictures/Screenshots"
 defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots"
 
-# 6. Menu bar: holzBar manages, shelf drops downwards --------------------------
-say "Configuring holzBar (Ice fork, macOS 27 backend)…"
-defaults write com.holzcloud.holzBar UseIceBar -bool YES
-defaults write com.holzcloud.holzBar IceBarLocation -int 2   # below the icon
-defaults write com.holzcloud.holzBar ShowOnClick -bool NO    # sketchybar owns the strip
-defaults write com.holzcloud.holzBar ShowOnHover -bool NO
-if ! osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q holzBar; then
-  osascript -e 'tell application "System Events" to make login item at end with properties {path:"/Applications/holzBar.app", hidden:false}' >/dev/null
-else
-  skip "holzBar login item present"
-fi
-open -a holzBar 2>/dev/null || true
+# 6. Menu bar: Bartender 7 is the only manager --------------------------------
+say "Configuring Bartender 7 (hide extras, no macOS '<<' overflow)…"
+zsh "$REPO/scripts/bartender.sh"
 
-# Native menu bar stays auto-hidden (mouse to the top reveals it, with the
-# holzBar icon); sketchybar owns the strip at y=0. Takes effect at login.
+# Native menu bar stays auto-hidden (mouse to the top edge reveals it, with
+# Bartender's "..." item; sketchybar steps aside via menubar_reveal).
+# sketchybar owns the strip at y=0. Takes effect at login.
 defaults write NSGlobalDomain _HIHideMenuBar -bool true
 
 # 7. Theme caches ---------------------------------------------------------------
