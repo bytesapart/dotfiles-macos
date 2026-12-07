@@ -127,7 +127,10 @@ SHA-256, and this section becomes unnecessary.
   single `MenuBarAgent` window (layer 25, full width, ~33 pt tall) that
   stays in place even while auto-hidden, above SketchyBar's default
   level. `bar.lua` sets `topmost = "on"` so the bar sits above it and
-  receives clicks.
+  receives clicks. That would also bury the native menu bar, so the
+  `menubar_reveal` helper (`helpers/event_providers/menubar_reveal`)
+  hides SketchyBar while the cursor touches the top edge and shows it
+  again once the cursor is below the native bar.
 * **`sudo yabai --load-sa` fails in kitty** with *"not allowed to set the
   following environment variables: TERMINFO"*. kitty's shell integration
   rewrites `sudo cmd` as `sudo TERMINFO=… cmd`, which a NOPASSWD sudoers

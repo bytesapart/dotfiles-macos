@@ -11,3 +11,8 @@ sbar.bar({
   -- underneath it and never receives clicks. topmost lifts the bar above it.
   topmost = "on",
 })
+
+-- ...which would also cover the native menu bar when it is revealed. This
+-- helper hides the bar while the cursor is at the top edge (native bar
+-- shows) and brings it back once the cursor is below the native bar (34pt).
+sbar.exec("killall menubar_reveal >/dev/null 2>&1; $CONFIG_DIR/helpers/event_providers/menubar_reveal/bin/menubar_reveal 34 60")
