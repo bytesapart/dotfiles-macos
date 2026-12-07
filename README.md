@@ -84,16 +84,19 @@ alias cfg="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
 Root cause: the scripting-addition payload in upstream yabai rejects
 `majorVersion == 27` and exits before locating any Dock functions, and
 several Dock byte signatures moved in macOS 27's Dock. Tracked upstream
-in [asmvik/yabai#2800](https://github.com/asmvik/yabai/issues/2800) and
-[#2802](https://github.com/asmvik/yabai/issues/2802); not fixed in any
-release as of writing.
+in [asmvik/yabai#2800](https://github.com/asmvik/yabai/issues/2800),
+[#2802](https://github.com/asmvik/yabai/issues/2802) and
+[#2832](https://github.com/asmvik/yabai/issues/2832); not fixed in any
+release as of writing. macOS 27.2 moved the Dock signatures again and made
+the Dock a fat binary (`arm64e` + `arm64e.x1`); the current patch covers
+both slices and is verified on 27.2.1 (26B131).
 
 This fork ships:
 
 | File | Purpose |
 | :--- | :--- |
-| `yabai-macos27.patch` | The #2802 patch (on upstream master `dd84572`) |
-| `yabai_verify_offsets.py` | Checks the patch's 7 Dock signatures against your Dock binary |
+| `yabai-macos27.patch` | The [#2832](https://github.com/asmvik/yabai/issues/2832) patch series for macOS 27.x (on upstream master `b96339d`), plus a relaxed payload-attribute check so `--load-sa` exits 0 |
+| `yabai_verify_offsets.py` | Checks the patch's 4 Dock signatures against your Dock binary (run per arm64e slice) |
 | `install_yabai_macos27.sh` | Verify → sign identity → build → install → sudoers → load SA |
 
 `.install.sh` runs `install_yabai_macos27.sh` automatically on macOS 27.
@@ -117,6 +120,23 @@ brew unpin yabai && brew link --overwrite yabai
 Once upstream ships official macOS 27 support: unpin, `brew upgrade
 yabai`, refresh `/private/etc/sudoers.d/yabai` with the new binary's
 SHA-256, and this section becomes unnecessary.
+
+### Other macOS 27 gotchas
+
+* **SketchyBar ignores clicks.** macOS 27 draws the native menu bar as a
+  single `MenuBarAgent` window (layer 25, full width, ~33 pt tall) that
+  stays in place even while auto-hidden, above SketchyBar's default
+  level. `bar.lua` sets `topmost = "on"` so the bar sits above it and
+  receives clicks.
+* **`sudo yabai --load-sa` fails in kitty** with *"not allowed to set the
+  following environment variables: TERMINFO"*. kitty's shell integration
+  rewrites `sudo cmd` as `sudo TERMINFO=… cmd`, which a NOPASSWD sudoers
+  rule without `SETENV` rejects. `kitty.conf` sets
+  `shell_integration enabled no-sudo`.
+* **`<<` in the native menu bar** is macOS 27's built-in overflow
+  button, not a menu-bar manager's. There is no setting to turn it off;
+  it only appears when the status items don't fit, so trim items (System
+  Settings → Menu Bar, or Bartender's hidden section) to make it go away.
 
 ## Keybindings
 
@@ -150,7 +170,8 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   versions] [docker/kubernetes] [duration · exit code · clock]`, then
   `❯` on the next line.
 * **Tab bar** (`.config/kitty/kitty.conf`): rounded powerline pills,
-  mauve active tab, margins and title fade.
+  mauve active tab, margins and title fade. Shell integration is on
+  except its `sudo` wrapper (see macOS 27 gotchas).
 * **Prettier commands** (`.zshrc`): `ls`/`ll`/`la`/`lt`/`tree` are
   [eza](https://eza.rocks) with icons and git status, `cat` is
   [bat](https://github.com/sharkdp/bat) (syntax highlighting, theme in

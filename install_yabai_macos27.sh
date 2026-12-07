@@ -5,9 +5,10 @@
 # scripting-addition payload: verify_os_version() only accepts up to major
 # version 26, so on 27 the injected payload exits before hooking anything and
 # `yabai -m space --focus` (and other space ops) silently do nothing.
-# This builds upstream master (dd84572) plus yabai-macos27.patch (macOS 27
-# support from asmvik/yabai#2802), after verifying that the patch's Dock
-# signatures still match this machine's Dock binary.
+# This builds upstream master (b96339d) plus yabai-macos27.patch (macOS 27.x
+# support from asmvik/yabai#2832, plus a relaxed payload-attribute check so
+# --load-sa exits 0 on 27), after verifying that the patch's Dock signatures
+# still match both arm64e slices of this machine's Dock binary.
 #
 # What it does: verify offsets -> create local code-signing cert if missing ->
 # clone/patch/build -> install to $(brew --prefix)/bin/yabai signed with the
@@ -25,7 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PATCH_FILE="$SCRIPT_DIR/yabai-macos27.patch"
 VERIFY="$SCRIPT_DIR/yabai_verify_offsets.py"
 SRC="${YABAI_SRC:-$HOME/code/yabai-macos27}"
-BASE_COMMIT="dd84572"
+BASE_COMMIT="b96339d"
 CERT="${YABAI_CERT:-yabai-cert}"
 PREFIX="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
 BIN_DST="$PREFIX/bin/yabai"
@@ -40,10 +41,15 @@ major="$(sw_vers -productVersion | cut -d. -f1)"
 [ -f "$PATCH_FILE" ] || { echo "error: $PATCH_FILE missing." >&2; exit 1; }
 
 echo "==> verifying Dock signatures for this macOS build"
-lipo /System/Library/CoreServices/Dock.app/Contents/MacOS/Dock \
-  -thin arm64e -output /tmp/Dock.arm64e.verify
-python3 "$VERIFY" /tmp/Dock.arm64e.verify
-rm -f /tmp/Dock.arm64e.verify
+DOCK=/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock
+vtmp="$(mktemp -d)"
+for arch in $(lipo -archs "$DOCK"); do
+  case "$arch" in arm64e*) ;; *) continue ;; esac
+  echo "    slice $arch"
+  lipo "$DOCK" -thin "$arch" -output "$vtmp/Dock.$arch"
+  python3 -I "$VERIFY" "$vtmp/Dock.$arch"
+done
+rm -rf "$vtmp"
 
 if ! security find-identity -v -p codesigning 2>/dev/null | grep -q "\"$CERT\""; then
   echo "==> creating local code-signing identity '$CERT' (accept the trust prompt)"
@@ -75,10 +81,11 @@ fi
 echo "==> building patched yabai (source: $SRC)"
 [ -d "$SRC/.git" ] || git clone https://github.com/asmvik/yabai "$SRC"
 git -C "$SRC" fetch -q origin master || true
-if git -C "$SRC" log --oneline "$BASE_COMMIT..HEAD" 2>/dev/null | grep -qi "Golden Gate"; then
+if git -C "$SRC" log --oneline "$BASE_COMMIT..HEAD" 2>/dev/null | grep -q "relax required payload attributes"; then
   echo "    patch already applied"
 else
-  git -C "$SRC" checkout -q "$BASE_COMMIT"
+  git -C "$SRC" am --abort 2>/dev/null || true
+  git -C "$SRC" checkout -q --detach "$BASE_COMMIT"
   git -C "$SRC" am --3way "$PATCH_FILE"
 fi
 make -C "$SRC" install
@@ -86,20 +93,27 @@ make -C "$SRC" install
 echo "==> installing $BIN_DST (signed with '$CERT')"
 [ -x "$BIN_DST" ] && "$BIN_DST" --stop-service 2>/dev/null || true
 [ -L "$BIN_DST" ] && rm -f "$BIN_DST"  # brew symlink; Cellar binary stays intact
-cp "$SRC/bin/yabai" "$BIN_DST"
-codesign -fs "$CERT" "$BIN_DST"
+# Thin to arm64: a universal binary with a differently-signed x86_64 slice can
+# make TCC record a mismatched code hash ("could not access accessibility").
+lipo "$SRC/bin/yabai" -thin arm64 -output "$BIN_DST"
+codesign -fs "$CERT" -i com.asmvik.yabai "$BIN_DST"
 codesign --verify --verbose "$BIN_DST"
 brew pin yabai 2>/dev/null || true
 
 echo "==> refreshing $SUDOERS (passwordless --load-sa, hash-pinned)"
 hash="$(shasum -a 256 "$BIN_DST" | cut -d' ' -f1)"
-printf '%s ALL=(root) NOPASSWD: sha256:%s %s --load-sa\n' "$(whoami)" "$hash" "$BIN_DST" \
-  | sudo tee "$SUDOERS" >/dev/null
+if sudo grep -q "sha256:[0-9a-f]* $BIN_DST --load-sa" "$SUDOERS" 2>/dev/null; then
+  # Only swap the hash, keeping any other rules in the file.
+  sudo sed -i '' "s|sha256:[0-9a-f]* $BIN_DST --load-sa|sha256:$hash $BIN_DST --load-sa|" "$SUDOERS"
+else
+  printf '%s ALL=(root) NOPASSWD: sha256:%s %s --load-sa\n' "$(whoami)" "$hash" "$BIN_DST" \
+    | sudo tee -a "$SUDOERS" >/dev/null
+fi
 sudo chmod 0440 "$SUDOERS"
 sudo visudo -cf "$SUDOERS"
 
 echo "==> loading scripting addition (Dock will restart)"
-sudo "$BIN_DST" --load-sa
+command sudo "$BIN_DST" --load-sa
 
 if [ -t 0 ]; then
   cat <<EOF

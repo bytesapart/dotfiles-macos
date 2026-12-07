@@ -1,508 +1,491 @@
-From 048c8bf655db14e89f23e320537fd712a016e809 Mon Sep 17 00:00:00 2001
-From: Ahsan Fazal <me@ahsanfazal.com>
-Date: Tue, 9 Jun 2026 11:59:06 +0200
-Subject: [PATCH] add compatibility for Golden Gate (macOS 27) Developer Beta 1
+From e023185347a89c9e998b00ba8fe97c9b23075940 Mon Sep 17 00:00:00 2001
+From: LCS-Dev <xtremexspc@gmail.com>
+Date: Sat, 26 Sep 2026 15:02:49 +0200
+Subject: [PATCH 1/4] feat(osax): Support the scripting addition on macOS 27.
 
+- Add macOS 27 arm64e offsets and patterns for dock.spaces, add_space, remove_space and animation_time that match both the arm64e and arm64e.x1 Dock slices.
+
+- Leave dppm, move_space and set_front_window unresolved on macOS 27 because DPDesktopPictureManager is gone and set_front_window has no caller.
+
+- Fall back to currentSpaceForDisplay: with displayForSPID: when the Dock no longer implements currentSpaceForDisplayUUID:.
+
+- Accept macOS 27 in the payload version check and bump OSAX_VERSION to 2.1.31.
+
+- Treat macOS 27 like Tahoe in the client version gates, including the SLSGetWindowSubLevel MIG id.
+
+- Document the change in the changelog.
 ---
- makefile                 | 16 ++++++-
- scripts/install-local.sh | 90 ++++++++++++++++++++++++++++++++++++++++
- src/event_loop.c         | 12 +++---
- src/osax/arm64_payload.m | 42 ++++++++++++-------
- src/osax/payload.m       | 10 +++++
- src/view.c               |  4 +-
- src/window.c             |  4 +-
- src/window_manager.c     |  2 +-
- src/workspace.h          | 13 +++---
- src/yabai.c              |  8 ++--
- 10 files changed, 165 insertions(+), 36 deletions(-)
- create mode 100755 scripts/install-local.sh
+ CHANGELOG.md             |  1 +
+ src/osax/arm64_payload.m | 58 ++++++++++++++++++++++++++++++----------
+ src/osax/common.h        |  2 +-
+ src/osax/payload.m       | 30 ++++++++++++++++++---
+ 4 files changed, 72 insertions(+), 19 deletions(-)
 
-diff --git a/makefile b/makefile
-index ba47be3..c8f140f 100644
---- a/makefile
-+++ b/makefile
-@@ -3,6 +3,8 @@ FRAMEWORK      = -framework Carbon -framework Cocoa -framework CoreServices -fra
- CLI_FLAGS      =
- BUILD_FLAGS    = -std=c11 -Wall -Wextra -g -O0 -fvisibility=hidden -mmacosx-version-min=11.0 -fno-objc-arc -arch x86_64 -arch arm64 -sectcreate __TEXT __info_plist $(INFO_PLIST)
- BUILD_PATH     = ./bin
-+PREFIX        ?= /opt/homebrew
-+YABAI_CERT    ?= yabai-cert
- DOC_PATH       = ./doc
- SCRIPT_PATH    = ./scripts
- ASSET_PATH     = ./assets
-@@ -14,7 +16,7 @@ OSAX_PATH      = ./src/osax
- INFO_PLIST     = $(ASSET_PATH)/Info.plist
- BINS           = $(BUILD_PATH)/yabai
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8b4d6fe..80bdf26 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -12,6 +12,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
+ - Fixed synthesized window focus event [#2816](https://github.com/asmvik/yabai/issues/2816) [#1355](https://github.com/asmvik/yabai/issues/1355)
+ - Fixed mission control detection for macOS 27 Golden Gate [#2851](https://github.com/asmvik/yabai/issues/2851) [#2856](https://github.com/asmvik/yabai/issues/2856)
+ - Apply macOS Tahoe compatibility fixes to macOS 27 Golden Gate
++- Update scripting-addition for macOS 27 Apple Silicon arm64e (space focus, create, destroy and animation removal; moving spaces is not yet supported) [#2802](https://github.com/asmvik/yabai/issues/2802)
+ - Fixed scripting-addition *add_space* pattern for macOS 26.6 Apple Silicon arm64 [#2799](https://github.com/asmvik/yabai/issues/2799)
+ - Fixed minor memory leak on space destruction, and added a few missing null checks to SkyLight API calls [#2791](https://github.com/asmvik/yabai/issues/2791)
  
--.PHONY: all asan tsan install man icon archive publish sign clean-build clean
-+.PHONY: all asan tsan install install-local uninstall-local man icon archive publish sign clean-build clean
- 
- all: clean-build $(BINS)
- 
-@@ -27,6 +29,18 @@ tsan: clean-build $(BINS)
- install: BUILD_FLAGS=-std=c11 -Wall -Wextra -DNDEBUG -O3 -fvisibility=hidden -mmacosx-version-min=11.0 -fno-objc-arc -arch x86_64 -arch arm64 -sectcreate __TEXT __info_plist $(INFO_PLIST)
- install: clean-build $(BINS)
- 
-+# Build (release) and install from source so it behaves exactly like a Homebrew install:
-+# copies the binary into PATH, codesigns it with a STABLE cert (so Accessibility grants
-+# survive rebuilds), refreshes the passwordless --load-sa sudoers entry, loads the
-+# scripting addition, and starts the service. Prompts for your password once (sudoers +
-+# load-sa). Override location/identity: `make install-local PREFIX=/usr/local YABAI_CERT=my-cert`
-+install-local: BUILD_FLAGS=-std=c11 -Wall -Wextra -DNDEBUG -O3 -fvisibility=hidden -mmacosx-version-min=11.0 -fno-objc-arc -arch x86_64 -arch arm64 -sectcreate __TEXT __info_plist $(INFO_PLIST)
-+install-local: clean-build $(BINS)
-+	PREFIX="$(PREFIX)" YABAI_CERT="$(YABAI_CERT)" $(SCRIPT_PATH)/install-local.sh
-+
-+uninstall-local:
-+	PREFIX="$(PREFIX)" $(SCRIPT_PATH)/install-local.sh --uninstall
-+
- $(OSAX_SRC): $(OSAX_PATH)/loader.m $(OSAX_PATH)/payload.m
- 	xcrun clang $(OSAX_PATH)/payload.m -shared -fPIC -O3 -mmacosx-version-min=11.0 -arch x86_64 -arch arm64e -o $(OSAX_PATH)/payload $(FRAMEWORK_PATH) -framework SkyLight -framework Foundation -framework Carbon
- 	xcrun clang $(OSAX_PATH)/loader.m -O3 -mmacosx-version-min=11.0 -arch x86_64 -arch arm64e -o $(OSAX_PATH)/loader -framework Cocoa
-diff --git a/scripts/install-local.sh b/scripts/install-local.sh
-new file mode 100755
-index 0000000..ba34d3f
---- /dev/null
-+++ b/scripts/install-local.sh
-@@ -0,0 +1,90 @@
-+#!/usr/bin/env bash
-+# install-local.sh - make a from-source build behave exactly like a Homebrew install.
-+#
-+# Mirrors the canonical update-from-HEAD workflow:
-+#   stop/uninstall old service -> install binary into PATH -> codesign with a STABLE
-+#   self-signed cert (so macOS Accessibility/Screen-Recording grants survive rebuilds)
-+#   -> refresh the passwordless `--load-sa` sudoers entry (hash of the SIGNED binary)
-+#   -> load the scripting addition -> start the launchd service.
-+#
-+# Run via `make install-local` (which builds first). Honours:
-+#   PREFIX      install location (default /opt/homebrew, i.e. $(brew --prefix))
-+#   YABAI_CERT  code-signing identity   (default yabai-cert)
-+#
-+# Requires a `yabai-cert` Code Signing identity in your keychain. Create one once:
-+#   Keychain Access -> Certificate Assistant -> Create a Certificate
-+#     Name: yabai-cert   Identity Type: Self Signed Root   Certificate Type: Code Signing
-+set -euo pipefail
-+
-+if [ "$(id -u)" -eq 0 ]; then
-+  cat >&2 <<'EOF'
-+error: run this as your normal user, NOT with sudo (`make install-local`, not `sudo make ...`).
-+It elevates only the steps that need root and will prompt for your password.
-+Running the whole thing as root signs against root's keychain, writes a `root` sudoers
-+entry, and makes --load-sa look for the wrong per-user SA socket (SUDO_UID=0) -> it fails.
-+EOF
-+  exit 1
-+fi
-+
-+root="$(cd "$(dirname "$0")/.." && pwd)"
-+PREFIX="${PREFIX:-/opt/homebrew}"
-+YABAI_CERT="${YABAI_CERT:-yabai-cert}"
-+BIN_SRC="$root/bin/yabai"
-+BIN_DST="$PREFIX/bin/yabai"
-+SUDOERS="/private/etc/sudoers.d/yabai"
-+
-+if [ "${1:-}" = "--uninstall" ]; then
-+  echo "==> uninstalling"
-+  yabai --stop-service 2>/dev/null || true
-+  yabai --uninstall-service 2>/dev/null || true
-+  sudo "$BIN_DST" --uninstall-sa 2>/dev/null || true
-+  rm -f "$BIN_DST"
-+  sudo rm -f "$SUDOERS"
-+  echo "==> removed binary, service, scripting-addition, and sudoers entry"
-+  exit 0
-+fi
-+
-+[ -x "$BIN_SRC" ] || { echo "error: $BIN_SRC not built — run 'make' first" >&2; exit 1; }
-+
-+echo "==> stopping any existing service"
-+yabai --stop-service 2>/dev/null || true
-+yabai --uninstall-service 2>/dev/null || true
-+
-+echo "==> installing $BIN_SRC -> $BIN_DST"
-+mkdir -p "$PREFIX/bin"
-+rm -f "$BIN_DST"                      # clear any prior symlink (e.g. from a dev `ln -s`)
-+cp "$BIN_SRC" "$BIN_DST"
-+
-+echo "==> codesigning with '$YABAI_CERT' (stable identity -> Accessibility persists across rebuilds)"
-+if ! codesign -fs "$YABAI_CERT" "$BIN_DST" 2>/dev/null; then
-+  cat >&2 <<EOF
-+error: code-signing identity '$YABAI_CERT' not found or unusable.
-+Create a self-signed Code Signing certificate once, then re-run:
-+  Keychain Access -> Certificate Assistant -> Create a Certificate
-+    Name: $YABAI_CERT   Identity Type: Self Signed Root   Certificate Type: Code Signing
-+(or point at another identity with YABAI_CERT=...)
-+EOF
-+  rm -f "$BIN_DST"
-+  exit 1
-+fi
-+codesign --verify --verbose "$BIN_DST"
-+
-+echo "==> refreshing $SUDOERS (passwordless --load-sa, pinned to the SIGNED binary's hash)"
-+hash="$(shasum -a 256 "$BIN_DST" | cut -d' ' -f1)"
-+printf '%s ALL=(root) NOPASSWD: sha256:%s %s --load-sa\n' "$(whoami)" "$hash" "$BIN_DST" \
-+  | sudo tee "$SUDOERS" >/dev/null
-+sudo chmod 0440 "$SUDOERS"
-+sudo visudo -cf "$SUDOERS"           # validate; aborts if the entry is malformed
-+
-+echo "==> loading scripting addition"
-+sudo "$BIN_DST" --load-sa
-+
-+echo "==> starting launchd service"
-+"$BIN_DST" --start-service
-+
-+cat <<EOF
-+
-+==> done. yabai is signed ($YABAI_CERT), installed at $BIN_DST, SA loaded, service running.
-+    First run after a NEW signature: grant Accessibility once
-+    (System Settings -> Privacy & Security -> Accessibility). It will persist from now on.
-+EOF
-diff --git a/src/event_loop.c b/src/event_loop.c
-index f66d11c..4630071 100644
---- a/src/event_loop.c
-+++ b/src/event_loop.c
-@@ -18,7 +18,7 @@ static void update_window_notifications(void)
-     int window_count = 0;
-     uint32_t window_list[1024] = {0};
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         // NOTE(asmvik): Subscribe to all windows because of window_destroyed (and ordered) notifications
-         table_for (struct window *window, g_window_manager.window, {
-             window_list[window_count++] = window->id;
-@@ -242,7 +242,7 @@ static EVENT_HANDLER(APPLICATION_LAUNCHED)
-         view_clear_flag(view, VIEW_IS_DIRTY);
-     }
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         update_window_notifications();
-     }
- }
-@@ -336,7 +336,7 @@ static EVENT_HANDLER(APPLICATION_TERMINATED)
-         view_clear_flag(view, VIEW_IS_DIRTY);
-     }
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         update_window_notifications();
-     }
- 
-@@ -595,7 +595,7 @@ static EVENT_HANDLER(WINDOW_CREATED)
-         event_signal_push(SIGNAL_WINDOW_CREATED, window);
-     }
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         update_window_notifications();
-     }
- }
-@@ -628,7 +628,7 @@ static EVENT_HANDLER(WINDOW_DESTROYED)
-     window_unobserve(window);
-     window_destroy(window);
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         update_window_notifications();
-     }
- }
-@@ -1550,7 +1550,7 @@ static EVENT_HANDLER(DOCK_DID_RESTART)
-         workspace_is_macos_ventura() ||
-         workspace_is_macos_sonoma() ||
-         workspace_is_macos_sequoia() ||
--        workspace_is_macos_tahoe()) {
-+        (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         mission_control_unobserve();
-         mission_control_observe();
-     }
 diff --git a/src/osax/arm64_payload.m b/src/osax/arm64_payload.m
-index b0d19ac..22dc2e3 100644
+index b0d19ac..7e636a6 100644
 --- a/src/osax/arm64_payload.m
 +++ b/src/osax/arm64_payload.m
-@@ -5,7 +5,7 @@
+@@ -5,7 +5,9 @@
      __asm__("mov x0, %0\n""mov x1, %1\n""mov x2, %2\n""mov x20, %3\n" : :"r"(v0), "r"(v1), "r"(v2), "r"(v3) :"x0", "x1", "x2", "x20"); ((void (*)())(func))();
  
  uint64_t get_dock_spaces_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return 0x20000;
++    } else if (os_version.majorVersion == 26) {
          return 0x30000;
      } else if (os_version.majorVersion == 15) {
          return os_version.minorVersion >= 4 ? 0x1f0000 : 0x200000;
-@@ -21,7 +21,9 @@ uint64_t get_dock_spaces_offset(NSOperatingSystemVersion os_version) {
+@@ -21,7 +23,9 @@ uint64_t get_dock_spaces_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_dppm_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return 0x40000;
++        return 0;
 +    } else if (os_version.majorVersion == 26) {
          return 0x70000;
      } else if (os_version.majorVersion == 15) {
          return 0x250000;
-@@ -37,7 +39,9 @@ uint64_t get_dppm_offset(NSOperatingSystemVersion os_version) {
+@@ -37,7 +41,9 @@ uint64_t get_dppm_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_fix_animation_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return 0x210000;
++        return 0x160000;
 +    } else if (os_version.majorVersion == 26) {
          return 0x250000;
      } else if (os_version.majorVersion == 15) {
          return 0x250000;
-@@ -53,7 +57,9 @@ uint64_t get_fix_animation_offset(NSOperatingSystemVersion os_version) {
+@@ -53,7 +59,9 @@ uint64_t get_fix_animation_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_add_space_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return 0x210000;
++        return 0x160000;
 +    } else if (os_version.majorVersion == 26) {
          return 0x250000;
      } else if (os_version.majorVersion == 15) {
          return 0x250000;
-@@ -69,7 +75,9 @@ uint64_t get_add_space_offset(NSOperatingSystemVersion os_version) {
+@@ -69,7 +77,9 @@ uint64_t get_add_space_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_remove_space_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return 0x170000;
++        return 0x120000;
 +    } else if (os_version.majorVersion == 26) {
          return 0x1e0000;
      } else if (os_version.majorVersion == 15) {
          return 0x1c0000;
-@@ -85,7 +93,9 @@ uint64_t get_remove_space_offset(NSOperatingSystemVersion os_version) {
+@@ -85,7 +95,9 @@ uint64_t get_remove_space_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_move_space_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return 0x170000;
++        return 0;
 +    } else if (os_version.majorVersion == 26) {
          return 0x1c0000;
      } else if (os_version.majorVersion == 15) {
          return 0x1c0000;
-@@ -101,7 +111,7 @@ uint64_t get_move_space_offset(NSOperatingSystemVersion os_version) {
+@@ -101,7 +113,9 @@ uint64_t get_move_space_offset(NSOperatingSystemVersion os_version) {
  }
  
  uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return 0;
++    } else if (os_version.majorVersion == 26) {
          return 0x10000;
      } else if (os_version.majorVersion == 15) {
          return 0x35000;
-@@ -117,7 +127,7 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -117,7 +131,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_dock_spaces_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return "?8 ?? ?? ?? 08 ?? ?? 91 00 01 40 F9 E2 03 13 AA ?? ?? ?? 94 ?? ?? ?? ?? 08";
++    } else if (os_version.majorVersion == 26) {
          // Pulling out of doBindingCommand:display (search decompiled text in ghidra) function.
          return "?8 ?? ?? ?? 08 ?? ?? 91 00 01 40 F9 E2 03 13 AA ?? ?? ?? 94 ?? ?? ?? ?? 08";
      } else if (os_version.majorVersion == 15) {
-@@ -137,7 +147,7 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -137,7 +153,10 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_dppm_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        // NOTE: DPDesktopPictureManager no longer exists as of macOS 27.2.
++        return NULL;
++    } else if (os_version.majorVersion == 26) {
          //Pulling from function 'DPRemoteConnection::_handleEvent:'
          return "?? ?? 00 ?? 08 ?? ?? 91 00 01 40 F9 E2 03 16 AA E3 03 19 AA ?? ?? ?? 94";
      } else if (os_version.majorVersion == 15) {
-@@ -157,7 +167,7 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -157,7 +176,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_fix_animation_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return "00 10 6A 1E A8 ?? ?? D1 ?? 01 ?? F8";
++    } else if (os_version.majorVersion == 26) {
          return "00 10 6A 1E A8 ?? ?? D1 ?? 01 ?? F8";
      } else if (os_version.majorVersion == 15) {
          return "00 10 6A 1E A8 ?? ?? D1 ?? 01 ?? F8";
-@@ -173,7 +183,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -173,7 +194,10 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_add_space_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return "7F 23 03 D5 E1 03 1E AA ?? ?? ?? 97 FE 03 01 AA ?? ?? ?? A9 FD 43 01 91 F3 03 14 AA F5 03 00 AA 96 8E 43 F8";
++        // NOTE: the first instruction is pacibsp or pacibsppc depending on the arm64e slice.
++        return "?? ?? ?? ?? E1 03 1E AA ?? ?? ?? 97 FE 03 01 AA FD 7B 05 A9 FD 43 01 91 F3 03 14 AA F5 03 00 AA 96 8E 43 F8";
 +    } else if (os_version.majorVersion == 26) {
          if (os_version.minorVersion >= 4) {
              return "7F 23 03 D5 E1 03 1E AA ?? ?? ?? 97 FE 03 01 AA FD 7B 05 A9 FD 43 01 91 F3 03 14 AA F5 03";
          }
-@@ -192,7 +204,7 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -192,7 +216,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_remove_space_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return "?? ?? ?? ?? FF ?? ?? D1 FC ?? ?? A9 FA ?? ?? A9 F8 ?? ?? A9 F6 ?? ?? A9 F4 ?? ?? A9 FD ?? ?? A9 FD ?? ?? 91 ?? 03 03 AA F5 03 02 AA F4 03 01 AA";
++    } else if (os_version.majorVersion == 26) {
          return "7F 23 03 D5 FF ?? ?? D1 FC ?? ?? A9 FA ?? ?? A9 F8 ?? ?? A9 F6 ?? ?? A9 F4 ?? ?? A9 FD ?? ?? A9 FD ?? ?? 91 ?? 03 03 AA F5 03 02 AA F4 03 01 AA";
      } else if (os_version.majorVersion == 15) {
          return "7F 23 03 D5 FF 83 ?? D1 FC 6F ?? A9 FA 67 ?? A9 F8 5F ?? A9 F6 57 ?? A9 F4 4F ?? A9 FD 7B ?? A9 FD 43 ?? 91 ?? 03 03 AA ?? 03 02 AA ?? 03 01 AA ?? 03 00 AA ?? ?? ?? AA";
-@@ -208,7 +220,7 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -208,7 +234,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_move_space_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
-+    if (os_version.majorVersion == 26 || os_version.majorVersion == 27) {
++    if (os_version.majorVersion == 27) {
++        return NULL;
++    } else if (os_version.majorVersion == 26) {
          return "7F 23 03 D5 E3 03 1E AA ?? ?? ?? 97 FE 03 03 AA FD 7B ?? A9 FD ?? ?? 91 F6 03 14 AA";
      } else if (os_version.majorVersion == 15) {
          return "7F 23 03 D5 E3 03 1E AA ?? ?? FF 97 FE 03 03 AA FD 7B 06 A9 FD 83 01 91 F6 03 14 AA F4 03 02 AA FB 03 01 AA FA 03 00 AA ?? 13 00 ?? E8 ?? ?? F9 19 68 68 F8 E0 03 19 AA E1 03 16 AA";
-@@ -228,7 +240,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
+@@ -228,7 +256,9 @@ uint64_t get_set_front_window_offset(NSOperatingSystemVersion os_version) {
  }
  
  const char *get_set_front_window_pattern(NSOperatingSystemVersion os_version) {
 -    if (os_version.majorVersion == 26) {
 +    if (os_version.majorVersion == 27) {
-+        return "?? ?? ?? 34 7F 23 03 D5 FF C3 01 D1 ?? ?? ?? A9 ?? ?? ?? A9 ?? ?? ?? A9 FD 83 01 91 F3 03 01 AA F5 03 00 AA";
++        return NULL;
 +    } else if (os_version.majorVersion == 26) {
          return "21 ?? ?? 34 7F 23 03 D5 FF ?? 01 D1 F6 ?? 04 A9 F4 ?? 05 A9 FD ?? 06 A9 FD ?? 01 91";
      } else if (os_version.majorVersion == 15) {
          return "7F 23 03 D5 FF ?? 02 D1 F6 57 ?? A9 F4 4F ?? A9 FD 7B ?? A9 FD ?? 02 91 ?? ?? 00 ?? 08 ?? ?? F9";
+diff --git a/src/osax/common.h b/src/osax/common.h
+index 2941071..d642f88 100644
+--- a/src/osax/common.h
++++ b/src/osax/common.h
+@@ -4,7 +4,7 @@
+ #define SA_SOCKET_PATH_FMT "/tmp/yabai-sa_%s.socket"
+ #define SA_SOCKET_BUFF_LEN 0x1000
+ 
+-#define OSAX_VERSION                "2.1.30"
++#define OSAX_VERSION                "2.1.31"
+ 
+ #define OSAX_ATTRIB_DOCK_SPACES     0x01
+ #define OSAX_ATTRIB_DPPM            0x02
 diff --git a/src/osax/payload.m b/src/osax/payload.m
-index b4d6768..8a01e37 100644
+index b4d6768..6229c62 100644
 --- a/src/osax/payload.m
 +++ b/src/osax/payload.m
-@@ -238,6 +238,11 @@ static bool verify_os_version(NSOperatingSystemVersion os_version)
+@@ -256,9 +256,12 @@ static bool verify_os_version(NSOperatingSystemVersion os_version)
          NSLog(@"[yabai-sa] Detected Tahoe Preview... flagging 'macOSSequoia=true.'");
          macOSSequoia = true;
          return true; // Tahoe preview
 +    } else if (os_version.majorVersion == 27) {
-+
-+        NSLog(@"[yabai-sa] Detected Golden Gate Developer Beta 1 (27A5353q)... flagging 'macOSSequoia=true.'");
 +        macOSSequoia = true;
-+        return true; // Golden Gate Developer Beta 1 (26A5353q)
++        return true; // Golden Gate 27.0
      }
  
-     NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Big Sur 11.0.0+, Monterey 12.0.0+, Ventura 13.0.0+, Sonoma 14.0.0+, and Sequoia 15.0");
-@@ -256,6 +261,11 @@ static bool verify_os_version(NSOperatingSystemVersion os_version)
-         NSLog(@"[yabai-sa] Detected Tahoe Preview... flagging 'macOSSequoia=true.'");
-         macOSSequoia = true;
-         return true; // Tahoe preview
-+    } else if (os_version.majorVersion == 27) {
+-    NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Monterey 12.0.0+, and Ventura 13.0.0+, Sonoma 14.0.0+, and Sequoia 15.0");
++    NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Monterey 12.0.0+, and Ventura 13.0.0+, Sonoma 14.0.0+, Sequoia 15.0, Tahoe 26.0 and Golden Gate 27.0");
+ #endif
+ 
+     return false;
+@@ -557,6 +560,27 @@ static void do_space_create(char *message)
+     });
+ }
+ 
++static inline id current_space_for_display(CFStringRef display_uuid, uint64_t space_id)
++{
++    SEL selector = macOSSequoia ? @selector(currentSpaceForDisplayUUID:) : @selector(currentSpaceforDisplayUUID:);
++    if ([dock_spaces respondsToSelector:selector]) {
++        return ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, selector, display_uuid);
++    }
 +
-+        NSLog(@"[yabai-sa] Detected Golden Gate Developer Beta 1 (27A5353q)... flagging 'macOSSequoia=true.'");
-+        macOSSequoia = true;
-+        return true; // Golden Gate Developer Beta 1 (26A5353q)
-     }
- 
-     NSLog(@"[yabai-sa] spaces functionality is only supported on macOS Monterey 12.0.0+, and Ventura 13.0.0+, Sonoma 14.0.0+, and Sequoia 15.0");
-diff --git a/src/view.c b/src/view.c
-index 160737e..b7cde3a 100644
---- a/src/view.c
-+++ b/src/view.c
-@@ -41,7 +41,7 @@ void insert_feedback_show(struct window_node *node)
-         SLSReenableUpdate(g_connection);
-         SLSOrderWindow(g_connection, node->feedback_window.id, 1, node->window_order[0]);
-         table_add(&g_window_manager.insert_feedback, &node->window_order[0], node);
--        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe()) {
-+        if (!workspace_is_macos_sequoia() && !(workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-             update_window_notifications();
-         }
-     }
-@@ -107,7 +107,7 @@ void insert_feedback_destroy(struct window_node *node)
-     if (node->feedback_window.id) {
-         table_remove(&g_window_manager.insert_feedback, &node->window_order[0]);
- 
--        if (!workspace_is_macos_sequoia() && !workspace_is_macos_tahoe()) {
-+        if (!workspace_is_macos_sequoia() && !(workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-             update_window_notifications();
-         }
- 
-diff --git a/src/window.c b/src/window.c
-index 4b19dc0..9608873 100644
---- a/src/window.c
-+++ b/src/window.c
-@@ -900,7 +900,7 @@ int window_level(uint32_t wid)
++    //
++    // NOTE: macOS 27.2 replaced currentSpaceForDisplayUUID: with currentSpaceForDisplay:,
++    // which takes a CGDirectDisplayID instead of the display uuid.
++    //
++
++    if ([dock_spaces respondsToSelector:@selector(displayForSPID:)] &&
++        [dock_spaces respondsToSelector:@selector(currentSpaceForDisplay:)]) {
++        uint32_t display_id = ((uint32_t (*)(id, SEL, uint64_t)) objc_msgSend)(dock_spaces, @selector(displayForSPID:), space_id);
++        return ((id (*)(id, SEL, uint32_t)) objc_msgSend)(dock_spaces, @selector(currentSpaceForDisplay:), display_id);
++    }
++
++    return nil;
++}
++
+ static void do_space_focus(char *message)
  {
-     int level = 0;
+     if (dock_spaces == nil) return;
+@@ -566,9 +590,7 @@ static void do_space_focus(char *message)
  
--    if (workspace_is_macos_ventura() || workspace_is_macos_sonoma() || workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_ventura() || workspace_is_macos_sonoma() || workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         CFArrayRef window_ref = cfarray_of_cfnumbers(&wid, sizeof(uint32_t), 1, kCFNumberSInt32Type);
+     if (dest_space_id) {
+         CFStringRef dest_display = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
+-        id source_space = macOSSequoia
+-                        ? ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, @selector(currentSpaceForDisplayUUID:), dest_display)
+-                        : ((id (*)(id, SEL, CFStringRef)) objc_msgSend)(dock_spaces, @selector(currentSpaceforDisplayUUID:), dest_display);
++        id source_space = current_space_for_display(dest_display, dest_space_id);
+         uint64_t source_space_id = get_space_id(source_space);
  
-         CFTypeRef query = SLSWindowQueryWindows(g_connection, window_ref, 1);
-@@ -945,7 +945,7 @@ static int SLSGetWindowSubLevel__Internal(int cid, uint32_t wid)
-     msg.header.msgh_bits = 0x1513;
-     msg.header.msgh_remote_port = CGSGetConnectionPortById(cid);
-     msg.header.msgh_local_port = mig_get_special_reply_port();
--    msg.header.msgh_id = workspace_is_macos_tahoe() ? 0x76E3 : 0x73C3;
-+    msg.header.msgh_id = (workspace_is_macos_tahoe() || workspace_is_macos_goldengate()) ? 0x76E3 : 0x73C3;
-     mach_msg(&msg.header, MACH_SEND_MSG|MACH_RCV_MSG, 0x24, 0x30, msg.header.msgh_local_port, 0, 0);
+         if (source_space_id != dest_space_id) {
+-- 
+2.54.0 (Apple Git-157)
+
+
+From 24e9157be9f7b8a59785cf4f60d79bf9604f385c Mon Sep 17 00:00:00 2001
+From: LCS-Dev <xtremexspc@gmail.com>
+Date: Sat, 26 Sep 2026 15:03:02 +0200
+Subject: [PATCH 2/4] fix(osax): Guard space handlers against unknown space
+ ids.
+
+- Return early when SLSCopyManagedDisplayForSpace yields no display, which previously aborted the Dock inside SLSManagedDisplayGetCurrentSpace.
+
+- Skip add_space and remove_space when the Dock has no matching space or display space instead of calling them with nil.
+
+- Skip spaces without a display while resolving a display space by uuid.
+---
+ src/osax/payload.m | 32 +++++++++++++++++++++++++++-----
+ 1 file changed, 27 insertions(+), 5 deletions(-)
+
+diff --git a/src/osax/payload.m b/src/osax/payload.m
+index 6229c62..4451e4f 100644
+--- a/src/osax/payload.m
++++ b/src/osax/payload.m
+@@ -434,6 +434,8 @@ static inline id display_space_for_display_uuid(CFStringRef display_uuid)
+             id display_source_space = get_ivar_value(display_space, "_currentSpace");
+             uint64_t sid = get_space_id(display_source_space);
+             CFStringRef uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), sid);
++            if (!uuid) continue;
++
+             bool match = CFEqual(uuid, display_uuid);
+             CFRelease(uuid);
+             if (match) {
+@@ -473,10 +475,17 @@ static void do_space_move(char *message)
+     unpack(focus_dest_space);
  
-     return msg.sub_level;
-diff --git a/src/window_manager.c b/src/window_manager.c
-index 13bc245..d8b5522 100644
---- a/src/window_manager.c
-+++ b/src/window_manager.c
-@@ -2264,7 +2264,7 @@ void window_manager_wait_for_native_fullscreen_transition(struct window *window)
-         workspace_is_macos_ventura() ||
-         workspace_is_macos_sonoma() ||
-         workspace_is_macos_sequoia() ||
--        workspace_is_macos_tahoe()) {
-+        (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         while (!space_is_user(space_manager_active_space())) {
+     CFStringRef source_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), source_space_id);
++    if (!source_display_uuid) return;
++
++    CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
++    if (!dest_display_uuid) {
++        CFRelease(source_display_uuid);
++        return;
++    }
++
+     id source_space = space_for_display_with_id(source_display_uuid, source_space_id);
+     id source_display_space = display_space_for_display_uuid(source_display_uuid);
  
-             //
-diff --git a/src/workspace.h b/src/workspace.h
-index 42fcc92..2df7669 100644
---- a/src/workspace.h
-+++ b/src/workspace.h
-@@ -2,12 +2,13 @@
- #define WORKSPACE_H
+-    CFStringRef dest_display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
+     id dest_space = space_for_display_with_id(dest_display_uuid, dest_space_id);
+     unsigned dest_display_id = ((unsigned (*)(id, SEL, id)) objc_msgSend)(dock_spaces, @selector(displayIDForSpace:), dest_space);
+     id dest_display_space = display_space_for_display_uuid(dest_display_uuid);
+@@ -524,11 +533,18 @@ static void do_space_destroy(char *message)
+     unpack(space_id);
  
- #define SUPPORTED_MACOS_VERSION_LIST    \
--    SUPPORT_MACOS_VERSION(tahoe,    26) \
--    SUPPORT_MACOS_VERSION(sequoia,  15) \
--    SUPPORT_MACOS_VERSION(sonoma,   14) \
--    SUPPORT_MACOS_VERSION(ventura,  13) \
--    SUPPORT_MACOS_VERSION(monterey, 12) \
--    SUPPORT_MACOS_VERSION(bigsur,   11)
-+    SUPPORT_MACOS_VERSION(goldengate,   27) \
-+    SUPPORT_MACOS_VERSION(tahoe,        26) \
-+    SUPPORT_MACOS_VERSION(sequoia,      15) \
-+    SUPPORT_MACOS_VERSION(sonoma,       14) \
-+    SUPPORT_MACOS_VERSION(ventura,      13) \
-+    SUPPORT_MACOS_VERSION(monterey,     12) \
-+    SUPPORT_MACOS_VERSION(bigsur,       11)
+     CFStringRef display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
++    if (!display_uuid) return;
++
+     uint64_t active_space_id = SLSManagedDisplayGetCurrentSpace(SLSMainConnectionID(), display_uuid);
  
- #define SUPPORT_MACOS_VERSION(name, major_version) \
- static bool _workspace_is_macos_version_##name; \
-diff --git a/src/yabai.c b/src/yabai.c
-index eb1ecf1..6f0b500 100644
---- a/src/yabai.c
-+++ b/src/yabai.c
-@@ -312,13 +312,13 @@ int main(int argc, char **argv)
-         workspace_is_macos_ventura() ||
-         workspace_is_macos_sonoma() ||
-         workspace_is_macos_sequoia() ||
--        workspace_is_macos_tahoe()) {
-+        (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         mission_control_observe();
+     id space = space_for_display_with_id(display_uuid, space_id);
+     id display_space = display_space_for_display_uuid(display_uuid);
  
-         if (workspace_is_macos_ventura() ||
-             workspace_is_macos_sonoma() ||
-             workspace_is_macos_sequoia() ||
--            workspace_is_macos_tahoe()) {
-+            (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1327, NULL);
-             SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1328, NULL);
++    if (space == nil || display_space == nil) {
++        CFRelease(display_uuid);
++        return;
++    }
++
+     dispatch_sync(dispatch_get_main_queue(), ^{
+         ((remove_space_call) remove_space_fp)(space, display_space, dock_spaces, space_id, space_id);
+     });
+@@ -550,12 +566,16 @@ static void do_space_create(char *message)
+     unpack(space_id);
+ 
+     CFStringRef __block display_uuid = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), space_id);
++    if (!display_uuid) return;
++
+     dispatch_sync(dispatch_get_main_queue(), ^{
+-        id new_space = macOSSequoia
+-                     ? [[objc_getClass("ManagedSpace") alloc] init]
+-                     : [[objc_getClass("Dock.ManagedSpace") alloc] init];
+         id display_space = display_space_for_display_uuid(display_uuid);
+-        asm__call_add_space(new_space, display_space, add_space_fp);
++        if (display_space != nil) {
++            id new_space = macOSSequoia
++                         ? [[objc_getClass("ManagedSpace") alloc] init]
++                         : [[objc_getClass("Dock.ManagedSpace") alloc] init];
++            asm__call_add_space(new_space, display_space, add_space_fp);
++        }
+         CFRelease(display_uuid);
+     });
+ }
+@@ -590,6 +610,8 @@ static void do_space_focus(char *message)
+ 
+     if (dest_space_id) {
+         CFStringRef dest_display = SLSCopyManagedDisplayForSpace(SLSMainConnectionID(), dest_space_id);
++        if (!dest_display) return;
++
+         id source_space = current_space_for_display(dest_display, dest_space_id);
+         uint64_t source_space_id = get_space_id(source_space);
+ 
+-- 
+2.54.0 (Apple Git-157)
+
+
+From d8c8a2a7eab459289adeaa94d94d70e7d258cf61 Mon Sep 17 00:00:00 2001
+From: LCS-Dev <20707151+LCS-Dev-Ergos@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:56:55 +0100
+Subject: [PATCH 3/4] fix(spaces): Try the scripting addition before the
+ bridged window move.
+
+- WindowManager in macOS 27.3 rejects every bridged operation from a client, while the Dock's connection can still move windows.
+---
+ src/space_manager.c | 29 ++++++++++-------------------
+ 1 file changed, 10 insertions(+), 19 deletions(-)
+
+diff --git a/src/space_manager.c b/src/space_manager.c
+index 9d5bef2..37e2d51 100644
+--- a/src/space_manager.c
++++ b/src/space_manager.c
+@@ -664,6 +664,13 @@ uint64_t space_manager_active_space(void)
+ 
+ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list, int window_count)
+ {
++    // WindowManager in macOS 27.3 rejects every bridged operation from a client,
++    // while SkyLight still exports the entry point. A move issued from the Dock's
++    // connection still works, so try the scripting addition first.
++
++    bool workaround = workspace_use_macos_space_workaround();
++    if (workaround && scripting_addition_move_window_list_to_space(sid, window_list, window_count)) return;
++
+     if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
+         CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
+         Class cls = objc_getClass("SLSBridgedMoveWindowsToManagedSpaceOperation");
+@@ -672,11 +679,11 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
+         SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
+         [operation release];
+         CFRelease(window_list_ref);
+-    } else if (!workspace_use_macos_space_workaround()) {
++    } else if (!workaround) {
+         CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
+         SLSMoveWindowsToManagedSpace(g_connection, window_list_ref, sid);
+         CFRelease(window_list_ref);
+-    } else if (!scripting_addition_move_window_list_to_space(sid, window_list, window_count)) {
++    } else {
+         SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
+         SLSSetWindowListWorkspace(g_connection, window_list, window_count, 0x79616265);
+         SLSSpaceSetCompatID(g_connection, sid, 0x0);
+@@ -685,23 +692,7 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
+ 
+ void space_manager_move_window_to_space(uint64_t sid, struct window *window)
+ {
+-    if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
+-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(&window->id, sizeof(uint32_t), 1, kCFNumberSInt32Type);
+-        Class cls = objc_getClass("SLSBridgedMoveWindowsToManagedSpaceOperation");
+-        SEL sel = sel_registerName("initWithWindows:spaceID:");
+-        id operation = ((id (*)(id, SEL, id, uint64_t))objc_msgSend)([cls alloc], sel, (__bridge id)window_list_ref, sid);
+-        SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
+-        [operation release];
+-        CFRelease(window_list_ref);
+-    } else if (!workspace_use_macos_space_workaround()) {
+-        CFArrayRef window_list_ref = cfarray_of_cfnumbers(&window->id, sizeof(uint32_t), 1, kCFNumberSInt32Type);
+-        SLSMoveWindowsToManagedSpace(g_connection, window_list_ref, sid);
+-        CFRelease(window_list_ref);
+-    } else if (!scripting_addition_move_window_to_space(sid, window->id)) {
+-        SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
+-        SLSSetWindowListWorkspace(g_connection, &window->id, 1, 0x79616265);
+-        SLSSpaceSetCompatID(g_connection, sid, 0x0);
+-    }
++    space_manager_move_window_list_to_space(sid, &window->id, 1);
+ }
+ 
+ static inline uint64_t space_manager_find_first_user_space_for_display(uint32_t did)
+-- 
+2.54.0 (Apple Git-157)
+
+
+From 848249cd95b7ba8dd00d224571eeb076cd349a15 Mon Sep 17 00:00:00 2001
+From: Osama Iqbal <iqbal.osama@icloud.com>
+Date: Mon, 7 Dec 2026 01:02:15 +0000
+Subject: [PATCH 4/4] fix(sa): relax required payload attributes on macOS 27;
+ bump OSAX_VERSION to 2.1.32
+
+Adapted from cyanonoob's fix in asmvik/yabai#2832.
+---
+ src/osax/common.h |  2 +-
+ src/sa.m          | 11 ++++++++++-
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/src/osax/common.h b/src/osax/common.h
+index d642f88..39b0c4a 100644
+--- a/src/osax/common.h
++++ b/src/osax/common.h
+@@ -4,7 +4,7 @@
+ #define SA_SOCKET_PATH_FMT "/tmp/yabai-sa_%s.socket"
+ #define SA_SOCKET_BUFF_LEN 0x1000
+ 
+-#define OSAX_VERSION                "2.1.31"
++#define OSAX_VERSION                "2.1.32"
+ 
+ #define OSAX_ATTRIB_DOCK_SPACES     0x01
+ #define OSAX_ATTRIB_DPPM            0x02
+diff --git a/src/sa.m b/src/sa.m
+index 45022b0..6fed4c6 100644
+--- a/src/sa.m
++++ b/src/sa.m
+@@ -279,7 +279,16 @@ static int scripting_addition_perform_validation(void)
+     }
+ 
+     if (string_equals(version, OSAX_VERSION)) {
+-        if ((attrib & OSAX_ATTRIB_ALL) == OSAX_ATTRIB_ALL) {
++        //
++        // NOTE: set_front_window has no caller on Apple Silicon, and dppm/move_space
++        // do not resolve on macOS 27, so do not require them there.
++        //
++
++        NSOperatingSystemVersion os_version = [[NSProcessInfo processInfo] operatingSystemVersion];
++        uint32_t required_attrib = OSAX_ATTRIB_ALL & ~OSAX_ATTRIB_SET_WINDOW;
++        if (os_version.majorVersion == 27) required_attrib &= ~(OSAX_ATTRIB_DPPM | OSAX_ATTRIB_MOV_SPACE);
++
++        if ((attrib & required_attrib) == required_attrib) {
+             notify("scripting-addition", "payload v%s", version);
+             return 0;
          }
-@@ -329,7 +329,7 @@ int main(int argc, char **argv)
-     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 808, NULL);
-     SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 1202, NULL);
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         SLSRegisterConnectionNotifyProc(g_connection, connection_handler, 804, NULL);
-     }
- 
-@@ -337,7 +337,7 @@ int main(int argc, char **argv)
-     space_manager_begin(&g_space_manager);
-     window_manager_begin(&g_space_manager, &g_window_manager);
- 
--    if (workspace_is_macos_sequoia() || workspace_is_macos_tahoe()) {
-+    if (workspace_is_macos_sequoia() || (workspace_is_macos_tahoe() || workspace_is_macos_goldengate())) {
-         update_window_notifications();
-     }
- 
 -- 
 2.54.0 (Apple Git-157)
 

@@ -6,7 +6,7 @@ offset, scan forward SCAN_WINDOW bytes for the first pattern match. A pattern
 token is a wildcard iff its first character is '?' (so '??' and '?8' both
 mean "any byte"), matching the C parser which only tests the high nibble.
 
-Usage: yabai_verify_offsets.py <thinned Dock binary (arm64e)>
+Usage: yabai_verify_offsets.py <thinned Dock binary (arm64e or arm64e.x1)>
 Exit code 0 iff every target resolves (OK or MOVED to a printed new offset);
 a target with no match anywhere is CHANGED and needs re-derivation in a
 disassembler before a patched yabai can work on this macOS build.
@@ -17,23 +17,20 @@ import sys
 SCAN_WINDOW = 0x1286A0  # hard cap in hex_find_seq()
 GRANULARITY = 0x10000  # offsets are match addresses rounded down to this
 
-# Values from the macOS 27 (Golden Gate) patch in yabai-macos27.patch,
-# verified against macOS 27.0 beta (26A5353q) and 27.0.1 (26A434), arm64e.
+# Values from the macOS 27 (Golden Gate) patch series in yabai-macos27.patch
+# (asmvik/yabai#2832, on upstream master b96339d), verified against macOS
+# 27.2.1 (26B131) in both Dock slices (arm64e and arm64e.x1). dppm, move_space
+# and set_front_window are not resolved on 27 (the payload skips them), so they
+# are not checked here.
 TARGETS = [
-    {"name": "dock_spaces", "offset": 0x30000,
+    {"name": "dock_spaces", "offset": 0x20000,
      "pattern": "?8 ?? ?? ?? 08 ?? ?? 91 00 01 40 F9 E2 03 13 AA ?? ?? ?? 94 ?? ?? ?? ?? 08"},
-    {"name": "dppm", "offset": 0x40000,
-     "pattern": "?? ?? 00 ?? 08 ?? ?? 91 00 01 40 F9 E2 03 16 AA E3 03 19 AA ?? ?? ?? 94"},
-    {"name": "fix_animation", "offset": 0x210000,
+    {"name": "fix_animation", "offset": 0x160000,
      "pattern": "00 10 6A 1E A8 ?? ?? D1 ?? 01 ?? F8"},
-    {"name": "add_space", "offset": 0x210000,
-     "pattern": "7F 23 03 D5 E1 03 1E AA ?? ?? ?? 97 FE 03 01 AA ?? ?? ?? A9 FD 43 01 91 F3 03 14 AA F5 03 00 AA 96 8E 43 F8"},
-    {"name": "remove_space", "offset": 0x170000,
-     "pattern": "7F 23 03 D5 FF ?? ?? D1 FC ?? ?? A9 FA ?? ?? A9 F8 ?? ?? A9 F6 ?? ?? A9 F4 ?? ?? A9 FD ?? ?? A9 FD ?? ?? 91 ?? 03 03 AA F5 03 02 AA F4 03 01 AA"},
-    {"name": "move_space", "offset": 0x170000,
-     "pattern": "7F 23 03 D5 E3 03 1E AA ?? ?? ?? 97 FE 03 03 AA FD 7B ?? A9 FD ?? ?? 91 F6 03 14 AA"},
-    {"name": "set_front_window", "offset": 0x10000,
-     "pattern": "?? ?? ?? 34 7F 23 03 D5 FF C3 01 D1 ?? ?? ?? A9 ?? ?? ?? A9 ?? ?? ?? A9 FD 83 01 91 F3 03 01 AA F5 03 00 AA"},
+    {"name": "add_space", "offset": 0x160000,
+     "pattern": "?? ?? ?? ?? E1 03 1E AA ?? ?? ?? 97 FE 03 01 AA FD 7B 05 A9 FD 43 01 91 F3 03 14 AA F5 03 00 AA 96 8E 43 F8"},
+    {"name": "remove_space", "offset": 0x120000,
+     "pattern": "?? ?? ?? ?? FF ?? ?? D1 FC ?? ?? A9 FA ?? ?? A9 F8 ?? ?? A9 F6 ?? ?? A9 F4 ?? ?? A9 FD ?? ?? A9 FD ?? ?? 91 ?? 03 03 AA F5 03 02 AA F4 03 01 AA"},
 ]
 
 
