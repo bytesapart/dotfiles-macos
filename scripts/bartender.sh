@@ -6,8 +6,9 @@
 # so this: shows Bartender's own "..." item and moves every other known icon
 # (system ones too: Wi-Fi, battery, Control Centre, clock; sketchybar shows
 # those) into Bartender's hidden section, sends new icons there too, and
-# makes the expanded Bartender Bar close itself 1s after the cursor leaves
-# it. Set BARTENDER_KEEP_SYSTEM=1 to leave the system icons visible. Also turns on
+# leaves the Bartender Bar open until you click outside it, pick an item or
+# click "..." again (closing when the cursor "leaves" also fired over the gaps
+# between icons and over its settings gear). Set BARTENDER_KEEP_SYSTEM=1 to leave the system icons visible. Also turns on
 # the native menu bar background (System Settings > Menu Bar), which is
 # otherwise transparent and unreadable over the wallpaper.
 #
@@ -69,8 +70,7 @@ d['GoldenGateNewItemsPlacement'] = json.dumps(placement).encode()
 d['GoldenGateHideBartenderMenuBarItem'] = False
 d['GoldenGateAllowsSystemItemHiding'] = not keep        # needed to hide Wi-Fi/clock/...
 d['GoldenGateAutomaticallyHidesOverflowingItems'] = True
-d['GoldenGateBartenderBarAutohidesOnExit'] = True      # expanded menu closes by itself
-d['GoldenGateBartenderBarAutoHideDelay'] = 1.0          # seconds after the cursor leaves
+d['GoldenGateBartenderBarAutohidesOnExit'] = False     # closes on outside click instead
 with open(path, 'wb') as f:
     plistlib.dump(d, f)
 print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")

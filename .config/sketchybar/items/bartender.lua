@@ -1,10 +1,11 @@
 local settings = require("settings")
 local colors = require("colors")
 
--- Bartender's "..." lives in sketchybar instead of the (auto-hidden) native
--- menu bar: clicking it opens the Bartender Bar with every hidden menu bar
--- item. Bartender's own item must stay enabled in its settings (it is out of
--- sight in the auto-hidden native bar) or `toggle bartender` does nothing.
+-- Bartender's "..." lives in sketchybar instead of the native menu bar
+-- (which sits underneath sketchybar): clicking it opens the Bartender Bar
+-- with every hidden menu bar item. Bartender's own item must stay enabled in
+-- its settings (it is out of sight under sketchybar) or `toggle bartender`
+-- does nothing.
 
 -- Padding item required because of bracket
 sbar.add("item", { position = "right", width = settings.group_paddings })

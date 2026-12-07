@@ -127,7 +127,11 @@ SHA-256, and this section becomes unnecessary.
   single `MenuBarAgent` window (layer 25, full width, ~33 pt tall) that
   stays in place even while auto-hidden, above SketchyBar's default
   level. `bar.lua` sets `topmost = "on"` so the bar sits above it and
-  receives clicks. That would also bury the native menu bar, so the
+  receives clicks. The native bar is deliberately *not* auto-hidden
+  (`_HIHideMenuBar` false): it stays underneath SketchyBar, so when you
+  click a hidden item in the Bartender Bar, Bartender can open its menu
+  straight from the real bar in one click (macOS 27 only opens status
+  item menus from the menu bar itself). That would also bury the native menu bar, so the
   `menubar_reveal` helper (`helpers/event_providers/menubar_reveal`)
   hides SketchyBar while the cursor touches the top edge and shows it
   again once the cursor is below the native bar. It also drops SketchyBar
@@ -146,7 +150,7 @@ SHA-256, and this section becomes unnecessary.
   overflows and Bartender's `…` is the only expander. That `…` is also a
   SketchyBar item (`items/bartender.lua`, right of the date) that runs
   `toggle bartender`, so the native bar can stay hidden; the Bartender
-  Bar auto-closes 1 s after the cursor leaves it. Keep Bartender's own
+  Bar closes on an outside click, on picking an item, or on `…` again. Keep Bartender's own
   menu bar item enabled, or the AppleScript toggle does nothing.
 * **Transparent native menu bar:** turned opaque via
   `defaults write -g SLSMenuBarUseBlurredAppearance -bool true` (System
@@ -228,7 +232,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `scripts/permissions.sh` | Guided TCC pass (called by setup.sh; safe to re-run) |
 | `scripts/disable-startup-bloat.sh` | Stops Adobe CC/Acrobat, CleanMyMac, Logitech G HUB, updaters, Quest launcher, JetBrains Toolbox, Notion/Steam login items from starting at login; skips anything not installed. `--dry-run`, `--undo` |
 | `assets/wallpapers/` (133) | Catppuccin-Mocha rotation set → `~/Pictures/Wallpapers/Mocha/` |
-| `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: only its `…` stays in the bar, every icon (system ones too) lives in the Bartender Bar, which closes 1 s after the cursor leaves; so macOS never shows `<<`. Turns on the menu bar background. `BARTENDER_KEEP_SYSTEM=1` keeps Wi-Fi/battery/Control Centre/clock visible |
+| `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: only its `…` stays in the bar, every icon (system ones too) lives in the Bartender Bar; so macOS never shows `<<`. Turns on the menu bar background. `BARTENDER_KEEP_SYSTEM=1` keeps Wi-Fi/battery/Control Centre/clock visible |
 
 ## Reproduce this Mac
 
@@ -245,7 +249,7 @@ click each (the script opens the right pane and waits):
 2. Wallpaper rotation: Settings → Wallpaper → Add Photo… → Choose Folder… →
    `~/Pictures/Wallpapers/Mocha`, Shuffle + Every 30 Minutes + Randomly +
    Show on all Spaces.
-3. Log out/in once (autohide native bar takes effect). Re-run
+3. Log out/in once (menu bar settings take effect). Re-run
    `zsh scripts/bartender.sh` after installing new menu bar apps.
 
 ## Credits

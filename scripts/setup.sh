@@ -75,10 +75,11 @@ defaults write com.apple.screencapture location -string "$HOME/Pictures/Screensh
 say "Configuring Bartender 7 (hide extras, no macOS '<<' overflow)…"
 zsh "$REPO/scripts/bartender.sh"
 
-# Native menu bar stays auto-hidden (mouse to the top edge reveals it, with
-# Bartender's "..." item; sketchybar steps aside via menubar_reveal).
-# sketchybar owns the strip at y=0. Takes effect at login.
-defaults write NSGlobalDomain _HIHideMenuBar -bool true
+# Native menu bar stays ON (not auto-hidden) but sketchybar (topmost) covers
+# it. Bartender can then open a hidden item's menu straight from the real bar
+# in one click; touching the top edge still shows the native bar (Apple and
+# app menus) via menubar_reveal.
+defaults write NSGlobalDomain _HIHideMenuBar -bool false
 
 # 7. Theme caches ---------------------------------------------------------------
 say "Rebuilding theme caches…"
