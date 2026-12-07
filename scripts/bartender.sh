@@ -71,6 +71,7 @@ d['GoldenGateHideBartenderMenuBarItem'] = False
 d['GoldenGateAllowsSystemItemHiding'] = not keep        # needed to hide Wi-Fi/clock/...
 d['GoldenGateAutomaticallyHidesOverflowingItems'] = True
 d['GoldenGateBartenderBarAutohidesOnExit'] = False     # closes on outside click instead
+d['ClickingMenuBarTogglesBartender'] = False           # clicking empty bar / the notch does nothing
 with open(path, 'wb') as f:
     plistlib.dump(d, f)
 print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")
