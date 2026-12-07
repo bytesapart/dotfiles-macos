@@ -130,7 +130,9 @@ SHA-256, and this section becomes unnecessary.
   receives clicks. That would also bury the native menu bar, so the
   `menubar_reveal` helper (`helpers/event_providers/menubar_reveal`)
   hides SketchyBar while the cursor touches the top edge and shows it
-  again once the cursor is below the native bar.
+  again once the cursor is below the native bar. It also drops SketchyBar
+  below Bartender while the cursor is on the notch (or inside the notch
+  panel it opens), so Bartender's notch bar draws on top.
 * **`sudo yabai --load-sa` fails in kitty** with *"not allowed to set the
   following environment variables: TERMINFO"*. kitty's shell integration
   rewrites `sudo cmd` as `sudo TERMINFO=… cmd`, which a NOPASSWD sudoers
