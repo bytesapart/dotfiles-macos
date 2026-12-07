@@ -138,10 +138,11 @@ SHA-256, and this section becomes unnecessary.
   `shell_integration enabled no-sudo`.
 * **`<<` in the native menu bar** is macOS 27's built-in overflow
   button. There is no setting to turn it off; it only appears when the
-  status items don't fit. `scripts/bartender.sh` moves every icon except
-  Wi-Fi/battery/Control Centre/clock into Bartender's hidden section
-  (and new icons too), so the bar never overflows and Bartender's `…` is
-  the only expander.
+  status items don't fit. `scripts/bartender.sh` moves every icon
+  (system ones included; sketchybar already shows Wi-Fi/battery/clock)
+  and every new one into Bartender's hidden section, so the bar never
+  overflows and Bartender's `…` is the only expander. Its Bartender Bar
+  auto-closes 1 s after the cursor leaves it.
 * **Transparent native menu bar:** turned opaque via
   `defaults write -g SLSMenuBarUseBlurredAppearance -bool true` (System
   Settings → Menu Bar → Show menu bar background).
@@ -222,7 +223,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `scripts/permissions.sh` | Guided TCC pass (called by setup.sh; safe to re-run) |
 | `scripts/disable-startup-bloat.sh` | Stops Adobe CC/Acrobat, CleanMyMac, Logitech G HUB, updaters, Quest launcher, JetBrains Toolbox, Notion/Steam login items from starting at login; skips anything not installed. `--dry-run`, `--undo` |
 | `assets/wallpapers/` (133) | Catppuccin-Mocha rotation set → `~/Pictures/Wallpapers/Mocha/` |
-| `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: shows its `…`, hides every icon but Wi-Fi/battery/Control Centre/clock (so macOS never shows `<<`), turns on the menu bar background |
+| `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: only its `…` stays in the bar, every icon (system ones too) lives in the Bartender Bar, which closes 1 s after the cursor leaves; so macOS never shows `<<`. Turns on the menu bar background. `BARTENDER_KEEP_SYSTEM=1` keeps Wi-Fi/battery/Control Centre/clock visible |
 
 ## Reproduce this Mac
 

@@ -3,9 +3,11 @@
 #
 # macOS 27 collapses status icons that don't fit behind its own "<<"
 # overflow button. Bartender only prevents that if it actually hides items,
-# so this: shows Bartender's own "..." item, keeps only Wi-Fi, battery,
-# Control Centre and the clock visible, moves every other known icon into
-# Bartender's hidden section, and sends new icons there too. Also turns on
+# so this: shows Bartender's own "..." item and moves every other known icon
+# (system ones too: Wi-Fi, battery, Control Centre, clock; sketchybar shows
+# those) into Bartender's hidden section, sends new icons there too, and
+# makes the expanded Bartender Bar close itself 1s after the cursor leaves
+# it. Set BARTENDER_KEEP_SYSTEM=1 to leave the system icons visible. Also turns on
 # the native menu bar background (System Settings > Menu Bar), which is
 # otherwise transparent and unreadable over the wallpaper.
 #
@@ -43,9 +45,11 @@ def j(key, default):
     except (TypeError, ValueError):
         return default
 
-keep = {'plist:module:Battery', 'plist:module:BentoBox-0',
-        'plist:module:Clock', 'plist:module:WiFi'}
-hidden = list(d.get('GoldenGateHiddenItemOrderKeys', []))
+import os
+keep = ({'plist:module:Battery', 'plist:module:BentoBox-0',
+         'plist:module:Clock', 'plist:module:WiFi'}
+        if os.environ.get('BARTENDER_KEEP_SYSTEM') == '1' else set())
+hidden = [k for k in d.get('GoldenGateHiddenItemOrderKeys', []) if k not in keep]
 for r in j('GoldenGateColdStartCatalogV1', {}).get('catalog', {}).get('records', []):
     k = r.get('stableIdentity', '')
     if k and k not in keep and 'surteesstudios.Bartender' not in k and k not in hidden:
@@ -63,6 +67,10 @@ if profiles:
 d['GoldenGateHiddenItemOrderKeys'] = hidden
 d['GoldenGateNewItemsPlacement'] = json.dumps(placement).encode()
 d['GoldenGateHideBartenderMenuBarItem'] = False
+d['GoldenGateAllowsSystemItemHiding'] = not keep        # needed to hide Wi-Fi/clock/...
+d['GoldenGateAutomaticallyHidesOverflowingItems'] = True
+d['GoldenGateBartenderBarAutohidesOnExit'] = True      # expanded menu closes by itself
+d['GoldenGateBartenderBarAutoHideDelay'] = 1.0          # seconds after the cursor leaves
 with open(path, 'wb') as f:
     plistlib.dump(d, f)
 print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")
