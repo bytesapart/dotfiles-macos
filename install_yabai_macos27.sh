@@ -68,9 +68,13 @@ extendedKeyUsage = critical,codeSigning
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always
 EOF
-  openssl req -x509 -newkey rsa:2048 -keyout "$tmp/key.pem" -out "$tmp/cert.pem" \
+  # Force /usr/bin/openssl (LibreSSL) for the PKCS#12 export: brew's OpenSSL 3
+  # defaults to AES-256-CBC + SHA-256 MAC + PBKDF2, which macOS `security
+  # import` rejects with "MAC verification failed". LibreSSL writes the
+  # legacy RC2/3DES/SHA-1 format that Security.framework still accepts.
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -keyout "$tmp/key.pem" -out "$tmp/cert.pem" \
     -days 3650 -nodes -config "$tmp/cert.cnf" >/dev/null 2>&1
-  openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
+  /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
     -out "$tmp/cert.p12" -passout pass:yabai-temp -name "$CERT"
   security import "$tmp/cert.p12" -k "$HOME/Library/Keychains/login.keychain-db" \
     -P yabai-temp -T /usr/bin/codesign -T /usr/bin/security
