@@ -127,7 +127,15 @@ defaults write NSGlobalDomain com.apple.swipescrolldirection -bool false
 defaults write NSGlobalDomain KeyRepeat -int 1
 defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
 defaults write NSGlobalDomain AppleShowAllExtensions -bool true
-defaults write NSGlobalDomain _HIHideMenuBar -bool false  # native bar stays, under sketchybar
+# Auto-hide the native menu bar so only sketchybar shows (it slides in at the
+# top edge; menubar_reveal hides sketchybar meanwhile). defaults alone is not
+# picked up live on macOS 27, System Events applies it immediately.
+defaults write NSGlobalDomain _HIHideMenuBar -bool true
+defaults write com.apple.controlcenter AutoHideMenuBarOption -int 0
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true'
+# Roomier menu bar item spacing (also spaces out the Bartender Bar's icons).
+defaults -currentHost write -g NSStatusItemSpacing -int 18
+defaults -currentHost write -g NSStatusItemSelectionPadding -int 12
 defaults write NSGlobalDomain AppleHighlightColor -string "0.65098 0.85490 0.58431"
 defaults write NSGlobalDomain AppleAccentColor -int 1
 defaults write com.apple.screencapture location -string "$HOME/Desktop"
