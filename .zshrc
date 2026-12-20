@@ -35,8 +35,33 @@ function nnn () {
   fi
 }
 
+# kill <name>... force-kills processes by exact name; PIDs, signals/flags and
+# %jobs go to the normal kill
 function kill () {
-  command kill -KILL $(pidof "$@")
+  local arg found ret=0
+  local -a pids
+  if (( $# == 0 )); then
+    builtin kill
+    return
+  fi
+  for arg in "$@"; do
+    if [[ "$arg" == (-*|%*|<->) ]]; then
+      builtin kill "$@"
+      return
+    fi
+  done
+  for arg in "$@"; do
+    if found=$(pgrep -x -- "$arg"); then
+      pids+=(${(f)found})
+    else
+      echo "kill: no process named '$arg'" >&2
+      ret=1
+    fi
+  done
+  if (( $#pids )); then
+    builtin kill -KILL $pids || ret=1
+  fi
+  return $ret
 }
 
 function suyabai () {
