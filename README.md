@@ -63,6 +63,27 @@ The everyday alias for managing the bare repo afterwards (already in
 alias cfg="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
 ```
 
+### SketchyVim
+
+SketchyVim 1.0.11 leaves exited shell processes behind whenever the mode
+or command line changes. Enough of these can stop macOS from starting new
+processes. The installer builds [the upstream fix](https://github.com/FelixKratz/SketchyVim/commit/6d55a117820395abc07784c9cafd7229f12b1db1)
+locally with the Xcode command line tools. It keeps the same binary across
+reruns so your Accessibility permission stays attached to it.
+
+To update just SketchyVim, run `zsh scripts/sketchyvim.sh` from the repo.
+If macOS prompts you, open **System Settings → Privacy & Security →
+Accessibility** and enable `svim-fixed`. To add it manually, click **+**,
+press **⌘⇧G** and enter `~/Applications/SketchyVim-6d55a11/svim-fixed`.
+Rerun the command after granting access. Verify with
+`zsh scripts/sketchyvim.sh --status`.
+
+The script updates an existing Homebrew user agent in place or creates
+`local.sketchyvim` on a fresh Mac. A failed launch restores the previous
+configuration. Use `zsh scripts/sketchyvim.sh --restore` to switch back to
+Homebrew or remove the standalone agent. A Homebrew service restart can
+restore the released binary. If that happens, rerun the installer.
+
 ### SIP setup for yabai (one-time, manual)
 
 1. Reboot into Recovery (hold power → Options), open Terminal:
@@ -227,6 +248,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `.config/btop/themes/`, `.config/lazygit/`, `.config/fastfetch/` | TUI themes/config (btop, lazygit, fastfetch) |
 | `yabai-macos27.patch`, `install_yabai_macos27.sh`, `yabai_verify_offsets.py` | macOS 27 yabai fix |
 | `install_sketchybar.sh` | Upstream SketchyBar-only installer |
+| `scripts/sketchyvim.sh` | Build and activate the pinned SketchyVim fix, check status or roll back |
 | `scripts/setup.sh` | One-script rice: Brewfile delta, yabai27, services, widgets, wallpapers, Bartender |
 | `scripts/Brewfile` | Rice package delta (`brew bundle`) |
 | `scripts/permissions.sh` | Guided TCC pass (called by setup.sh; safe to re-run) |
@@ -244,7 +266,7 @@ zsh scripts/setup.sh     # rice: packages, yabai27, widgets, wallpapers, Bartend
 `setup.sh` is idempotent. Three things cannot be scripted and need one
 click each (the script opens the right pane and waits):
 
-1. TCC flips in `scripts/permissions.sh` (Accessibility for yabai/skhd/Bartender,
+1. TCC flips in `scripts/permissions.sh` (Accessibility for yabai/skhd/SketchyVim/Bartender,
    Screen Recording for Bartender) — verified functionally where possible.
 2. Wallpaper rotation: Settings → Wallpaper → Add Photo… → Choose Folder… →
    `~/Pictures/Wallpapers/Mocha`, Shuffle + Every 30 Minutes + Randomly +

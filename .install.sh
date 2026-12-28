@@ -61,7 +61,6 @@ brew install tealdeer
 ### Nice to have
 brew install lulu
 brew install btop
-brew install svim
 brew install lazygit
 brew install wireguard-go
 brew install dooit
@@ -221,7 +220,8 @@ brew services start skhd
 yabai --start-service
 brew services start sketchybar
 brew services start borders
-brew services start svim
+# The released SketchyVim leaves one defunct process per mode change.
+zsh "$HOME/scripts/sketchyvim.sh" || echo "Review SketchyVim startup above and rerun zsh ~/scripts/sketchyvim.sh."
 
 csrutil status
 echo "(optional) Disable SIP for advanced yabai features."
