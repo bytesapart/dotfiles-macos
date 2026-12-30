@@ -219,7 +219,8 @@ Clicking a space in SketchyBar focuses it; right-click destroys it.
   list together.
 * **Popups:** click a widget for details, click again or move away to close.
   The date opens a month calendar with arrows to change month (a click on a
-  day opens Calendar). Right-click opens the matching app.
+  day opens Calendar). Right-click on the date, weather, volume, CPU or memory
+  opens the matching app or settings.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.
 * **Weather** comes from [wttr.in](https://wttr.in), located by IP address.
 
