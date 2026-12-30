@@ -373,9 +373,22 @@ for condition, icon in pairs({
   end
 end
 check(weather("Clear", "-3°C", "00:00:00") == icons.weather.moon, "a clear night shows the moon")
+delayed, delayed_for = nil, nil
 fire("forced", { SENDER = "forced" }, "widgets.weather")
 answer("weather.sh", "Unknown location; please try")
 check(text("widgets.weather") == "-3°", "a failed fetch keeps the last weather")
+fire("system_woke", { SENDER = "system_woke" }, "widgets.weather")
+local retry = delayed
+delayed = nil
+answer("weather.sh", "")
+check(retry and delayed_for == 120 and not delayed, "and there is one new try, in two minutes")
+retry()
+answer("weather.sh", "Sunny|+21°C|+21°C|44%|↙5km/h|00:00:00|23:59:59")
+check(text("widgets.weather") == "21°", "which shows the weather")
+fire("forced", { SENDER = "forced" }, "widgets.weather")
+answer("weather.sh", "")
+check(delayed ~= nil, "and it can try again later")
+weather("Clear", "-3°C", "00:00:00")
 
 local function song(state) return { INFO = { ["Player State"] = state, Name = "Song", Artist = "Band" } } end
 fire("spotify_change", song("Playing"))

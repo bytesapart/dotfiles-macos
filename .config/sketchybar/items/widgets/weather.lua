@@ -65,13 +65,22 @@ local function icon_for(condition, night)
   return icons.weather.cloud, colors.white
 end
 
--- "forced" fires on (re)load. A `script` property does not work here: SbarLua
--- replaces it once the item subscribes to anything.
-weather:subscribe({ "routine", "forced", "system_woke" }, function()
+local waiting = false -- for another try
+local function update()
   sbar.exec("$CONFIG_DIR/items/widgets/weather.sh", function(output)
     local condition, temp, feels, humidity, wind, rise, set =
       output:match("^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|(%d%d:%d%d)[^|]*|(%d%d:%d%d)")
-    if not condition then return end -- keep the last reading
+    if not condition then
+      -- No network: keep the last reading, and do not wait half an hour
+      if not waiting then
+        waiting = true
+        sbar.delay(120, function()
+          waiting = false
+          update()
+        end)
+      end
+      return
+    end
 
     local now = os.date("%H:%M")
     local icon, color = icon_for(condition, now < rise or now >= set)
@@ -86,7 +95,11 @@ weather:subscribe({ "routine", "forced", "system_woke" }, function()
     wind_row:set({ label = wind })
     sun_row:set({ label = rise .. " – " .. set })
   end)
-end)
+end
+
+-- "forced" fires on (re)load. A `script` property does not work here: SbarLua
+-- replaces it once the item subscribes to anything.
+weather:subscribe({ "routine", "forced", "system_woke" }, update)
 
 weather:subscribe("mouse.clicked", function(env)
   if env.BUTTON == "right" then
