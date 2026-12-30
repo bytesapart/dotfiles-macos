@@ -102,13 +102,14 @@ local function text(name) return props(name).label.string end
 -- Answer the waiting commands that contain `part`; returns the last one
 local function answer(part, output)
   local found
-  for _, command in ipairs(commands) do
+  local waiting = commands
+  commands = {} -- the answers may cause new ones
+  for _, command in ipairs(waiting) do
     if command[1]:find(part, 1, true) then
       found = command[1]
       if command[2] and output then command[2](output) end
     end
   end
-  commands = {}
   return found
 end
 
@@ -282,6 +283,25 @@ check(not updates_list(), "nor after the pointer left it")
 fire("network_update", { upload = "000 Bps", download = "999MBps" })
 check(text("widgets.wifi1") == "0 B" and text("widgets.wifi2") == "999 MB", "network speeds")
 
+-- Names from outside must reach a program as they are, not be run by the shell
+local hostile = [[Bob's "Cafe" $(echo ran) `echo ran` \\]]
+local query = sbar.query
+sbar.query = function() return { label = { value = hostile } } end
+commands = {}
+for name, item in pairs(items) do
+  if item.props.icon and item.props.icon.string == "Hostname:" then
+    fire("mouse.clicked", { NAME = name, BUTTON = "left" }, name)
+  end
+end
+sbar.query = query
+local copy = answer("pbcopy")
+check(copy and run((copy:gsub("| pbcopy", ""))) == hostile, "copying from the Wi-Fi popup is exact")
+
+click("widgets.volume")
+answer("SwitchAudioSource -t output -c", "Speakers\n")
+answer("SwitchAudioSource -a", "Speakers\n" .. hostile .. "\n")
+local choose = props("volume.device.1").click_script:gsub("&&.*", ""):gsub("SwitchAudioSource %-s", "printf %%s")
+check(text("volume.device.0") == "Speakers" and run(choose) == hostile, "so is choosing an audio device")
 local function weather(condition, temperature, sunset)
   fire("forced", { SENDER = "forced" }, "widgets.weather")
   answer("weather.sh", condition .. "|" .. temperature .. "|+29°C|44%|↙5km/h|00:00:00|" .. sunset)
