@@ -185,9 +185,10 @@ for i = 1, max_spaces, 1 do
       space_popup:set({ background = { image = "space." .. env.SID } })
       space:set({ popup = { drawing = "toggle" } })
       popup_used = true
-    else
-      local op = (env.BUTTON == "right") and "--destroy" or "--focus"
-      sbar.exec("yabai -m space " .. op .. " " .. env.SID)
+    elseif env.BUTTON ~= "right" then
+      sbar.exec("yabai -m space --focus " .. env.SID)
+    elseif #spaces[i].apps == 0 then -- never one with windows, by a slip
+      sbar.exec("yabai -m space --destroy " .. env.SID)
     end
   end)
 

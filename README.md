@@ -206,7 +206,8 @@ of `l` and `p` on US layouts):
 | `shift + alt - space` | Toggle SketchyBar |
 | `alt - /` | List of all shortcuts (also: right-click the Apple logo) |
 
-Clicking a space in SketchyBar focuses it; right-click destroys it.
+Clicking a space in SketchyBar focuses it; right-click removes it if it is
+empty.
 Closing the focused window hands the keyboard to the next one on the desktop
 (`.config/yabai/refocus.sh`), so there is no need to click first.
 
