@@ -21,7 +21,6 @@ local weather = sbar.add("item", "widgets.weather", {
     },
     color = colors.white,
   },
-  script = "$CONFIG_DIR/items/widgets/weather.sh",
   padding_right = settings.paddings + 6,
 })
 
@@ -29,8 +28,16 @@ weather:subscribe("mouse.clicked", function(_)
   sbar.exec("open https://wttr.in")
 end)
 
--- Fetch immediately on (re)load instead of waiting for the first interval.
-sbar.exec("NAME=widgets.weather $CONFIG_DIR/items/widgets/weather.sh")
+-- "forced" fires on (re)load. A `script` property does not work here: SbarLua
+-- replaces it once the item subscribes to anything.
+weather:subscribe({ "routine", "forced", "system_woke" }, function()
+  sbar.exec("$CONFIG_DIR/items/widgets/weather.sh", function(output)
+    local reading = output:gsub("%s+$", "")
+    if reading ~= "" then
+      weather:set({ label = reading })
+    end
+  end)
+end)
 
 sbar.add("bracket", "widgets.weather.bracket", { weather.name }, {
   background = { color = colors.bg1 }
