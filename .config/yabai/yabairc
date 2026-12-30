@@ -56,4 +56,7 @@ done
 yabai_pid=$(pgrep -a -ox -U "$(id -u)" yabai)
 (while kill -0 "$yabai_pid"; do touch -c /tmp/yabai_"$USER".* /tmp/yabai-sa_"$USER".*; sleep 43200; done) >/dev/null 2>&1 &
 
+# keep desktops and shortcuts quick while a game runs in full screen
+"$HOME/.config/yabai/stay_responsive.sh"
+
 echo "yabai configuration loaded.."

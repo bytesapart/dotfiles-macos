@@ -4,6 +4,9 @@ sbar = require("sketchybar")
 -- Set the bar name, if you are using another bar instance than sketchybar
 -- sbar.set_bar_name("bottom_bar")
 
+-- Keep clicks quick while a game runs in full screen
+sbar.exec("$HOME/.config/yabai/stay_responsive.sh")
+
 -- Asks the bar for the display size, so load it before the messages are bundled
 require("settings")
 
