@@ -34,6 +34,7 @@ require("lazy").setup({
   checker = {
     enabled = true, -- check for plugin updates periodically
     notify = false, -- notify on update
+    frequency = 7 * 24 * 3600, -- once a week: it runs git for every plugin
   }, -- automatically check for plugin updates
   performance = {
     rtp = {
