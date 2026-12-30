@@ -235,6 +235,8 @@ Closing the focused window hands the keyboard to the next one on the desktop
   more, since it counts space macOS could still clear.
 * **Shortcuts:** right-click the Apple logo or press `alt - /`
   (`items/shortcuts.lua`; keep it in step with `.config/skhd/skhdrc`).
+* **Music:** the cover of what Spotify or Music plays takes the place of the
+  weather. Click it for the song and controls, right-click to pause.
 * **Weather** comes from [wttr.in](https://wttr.in), located by IP address.
 
 ## Terminal
