@@ -28,6 +28,20 @@ local disk_free = popup_row("Free:")
 local disk_used = popup_row("Used:")
 local disk_swap = popup_row("Swap files:")
 local disk_total = popup_row("Total:")
+local disk_change = popup_row("Last 10 min:")
+
+-- Free space over the last ten minutes. Builds, downloads and swap can fill the
+-- disk within the hour, which the amount alone does not show.
+local history = {} -- { time, GB }, oldest first
+local function change(free)
+  local now = os.time()
+  local last = history[#history]
+  -- after sleep or full screen, when nothing was measured, start again
+  if last and (now - last[1] > 300 or now < last[1]) then history = {} end
+  history[#history + 1] = { now, free }
+  while now - history[1][1] > 600 do table.remove(history, 1) end
+  return free - history[1][2], now - history[1][1]
+end
 
 -- Swap is on a volume of its own that shares the space of the disk. Prints
 -- "<total> <free> <swap>" in KB; the total minus the free space is what all
@@ -51,7 +65,24 @@ disk:subscribe({ "routine", "forced", "system_woke" }, function()
       color = colors.orange
     end
 
-    disk:set({ icon = { color = color }, label = string.format("%.0fG", gb(free)) })
+    -- "↓" when at this pace the disk is full within the hour
+    local gained, seconds = change(gb(free))
+    local filling = gained < -0.5 and gb(free) / -gained * math.max(seconds, 300) < 3600
+    if filling then color = colors.red end
+
+    disk:set({
+      icon = { color = color },
+      label = {
+        string = string.format("%s%.0fG", filling and "↓" or "", gb(free)),
+        color = filling and colors.red or colors.white,
+      },
+    })
+    disk_change:set({
+      label = {
+        string = seconds < 60 and "–" or string.format("%+.1f GB", gained),
+        color = filling and colors.red or colors.white,
+      },
+    })
     disk_free:set({ label = { string = string.format("%.1f GB", gb(free)), color = color } })
     disk_used:set({
       label = string.format("%.0f GB (%.0f%%)", gb(total - free), (total - free) / total * 100),

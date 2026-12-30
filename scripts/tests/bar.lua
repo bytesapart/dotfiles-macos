@@ -263,6 +263,33 @@ for _, name in ipairs({ "memory", "disk" }) do -- their real commands, on this M
   check(text("widgets." .. name) == value, name .. ": a bad answer keeps the last value")
 end
 
+do -- free space over time: { minutes to wait, GB free, expected label, expected change }
+  local real_time, now = os.time, 1700000000
+  os.time = function(...) if ... then return real_time(...) end return now end
+  local function row(title)
+    for _, item in pairs(items) do
+      if item.props.icon and item.props.icon.string == title then return item.props.label.string end
+    end
+  end
+  for _, step in ipairs({
+    { 60, 50.0, "50G", "–" },
+    { 1, 50.2, "50G", "+0.2 GB" },
+    { 4, 46.0, "↓46G", "-4.0 GB" },
+    { 4, 45.9, "46G", "-4.1 GB" },  -- slower: not full within the hour
+    { 4, 45.9, "46G", "-0.1 GB" },   -- the drop is more than ten minutes ago
+    { 60, 20.0, "20G", "–" },       -- not measured for an hour
+    { 1, 19.8, "20G", "-0.2 GB" },  -- too little to mean anything
+  }) do
+    now = now + step[1] * 60
+    commands = {}
+    fire("routine", { SENDER = "routine" }, "widgets.disk")
+    commands[1][2](("%.0f %.0f 0"):format(494e9 / 1024, step[2] * 1e9 / 1024))
+    check(text("widgets.disk") == step[3] and row("Last 10 min:") == step[4],
+      ("disk at %.1f GB: %s, %s"):format(step[2], text("widgets.disk"), row("Last 10 min:")))
+  end
+  os.time = real_time
+end
+
 commands = {}
 click("widgets.cpu")
 answer("top_processes.sh cpu", "Orca\t120%\nGoogle Chrome\t9%\n")

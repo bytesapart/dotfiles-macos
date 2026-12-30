@@ -231,6 +231,8 @@ every desktop. Add more apps to the rules in `.config/yabai/yabairc`.
   The date opens a month calendar with arrows to change month (a click on a
   day opens Calendar). Right-click on the date, weather, volume, CPU, memory or
   disk opens the matching app or settings.
+* **Disk** shows the free space, with a red "↓" when it is shrinking so fast that
+  the disk would be full within the hour. The popup has the last ten minutes.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.
 * **Game Mode:** a full-screen game (also Shadow PC, GeForce NOW) makes macOS slow
   down everything else. The helper `stay_responsive` exempts the bar, yabai, skhd
