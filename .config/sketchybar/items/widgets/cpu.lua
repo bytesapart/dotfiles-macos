@@ -56,7 +56,11 @@ local cpu_sys = sbar.add("item", {
   },
 })
 
+local popup_open = false
+local update_processes = require("helpers.process_list")(cpu, "cpu")
+
 cpu:subscribe("cpu_update", function(env)
+  if popup_open then update_processes() end
   -- Also available: env.user_load, env.sys_load
   local load = tonumber(env.total_load)
   -- A negative number would be read as a command by the bar, not as a value
@@ -87,11 +91,14 @@ cpu:subscribe("mouse.clicked", function(env)
   if env.BUTTON == "right" then
     sbar.exec("open -a 'Activity Monitor'")
   else
-    cpu:set({ popup = { drawing = "toggle" } })
+    popup_open = not popup_open
+    if popup_open then update_processes() end
+    cpu:set({ popup = { drawing = popup_open } })
   end
 end)
 
 cpu:subscribe("mouse.exited.global", function()
+  popup_open = false
   cpu:set({ popup = { drawing = false } })
 end)
 

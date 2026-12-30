@@ -228,6 +228,9 @@ Closing the focused window hands the keyboard to the next one on the desktop
   day opens Calendar). Right-click on the date, weather, volume, CPU, memory or
   disk opens the matching app or settings.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.
+* **CPU and memory popups** list the five apps that use most of it (100% is one
+  core; memory includes what is swapped out). Helper processes count towards
+  their app.
 * **Disk:** free space, orange below 30 GB and red below 10 GB. Finder shows
   more, since it counts space macOS could still clear.
 * **Shortcuts:** right-click the Apple logo or press `alt - /`

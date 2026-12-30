@@ -28,6 +28,9 @@ local mem_used = popup_row("Used:")
 local mem_wired = popup_row("Wired:")
 local mem_comp = popup_row("Compressed:")
 
+local popup_open = false
+local update_processes = require("helpers.process_list")(mem, "memory")
+
 -- macOS fills RAM with caches on purpose, so a high percentage is normal. The
 -- color follows the kernel's own verdict: 1 normal, 2 warning, 4 critical.
 local pressure = {
@@ -44,6 +47,7 @@ local command = "echo $(sysctl -n hw.memsize kern.memorystatus_vm_pressure_level
   .. "END { printf \"%d %d %d %d\", size, avail, wired, comp }')"
 
 mem:subscribe({ "routine", "forced", "system_woke" }, function()
+  if popup_open then update_processes() end
   sbar.exec(command, function(output)
     local total, level, size, avail, wired, comp =
       output:match("(%d+) (%d+) (%d+) (%d+) (%d+) (%d+)")
@@ -68,11 +72,14 @@ mem:subscribe("mouse.clicked", function(env)
   if env.BUTTON == "right" then
     sbar.exec("open -a 'Activity Monitor'")
   else
-    mem:set({ popup = { drawing = "toggle" } })
+    popup_open = not popup_open
+    if popup_open then update_processes() end
+    mem:set({ popup = { drawing = popup_open } })
   end
 end)
 
 mem:subscribe("mouse.exited.global", function()
+  popup_open = false
   mem:set({ popup = { drawing = false } })
 end)
 
