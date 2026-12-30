@@ -192,6 +192,8 @@ of `l` and `p` on US layouts):
 | Keys | Action |
 | :--- | :--- |
 | `alt - 1..9, 0` | Switch to space 1–10 (current display), focus its leftmost window |
+| `alt - [` / `]` | Previous / next desktop in use (also: scroll over the desktops in the bar) |
+| `alt - tab` | Back to the last desktop; left alone in remote-desktop apps |
 | `shift + alt - 1..9, 0` | Move focused window to space 1–10, follow it, keep it focused |
 | `shift + alt - p / n` | Move window to prev/next space and follow |
 | `alt - j / k / l / ö` | Focus window west/south/north/east (else display) |
@@ -240,7 +242,9 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   for it made each prompt wait.
 * **Tab bar** (`.config/kitty/kitty.conf`): rounded powerline pills,
   mauve active tab, margins and title fade. Shell integration is on
-  except its `sudo` wrapper (see macOS 27 gotchas).
+  except its `sudo` wrapper (see macOS 27 gotchas). A command
+  that ran for 20 s or more sends a notification when it ends while you are
+  in another window.
 * **Prettier commands** (`.zshrc`): `ls`/`ll`/`la`/`lt`/`tree` are
   [eza](https://eza.rocks) with icons and git status, `cat` is
   [bat](https://github.com/sharkdp/bat) (syntax highlighting, theme in
