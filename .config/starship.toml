@@ -79,6 +79,7 @@ format = "[ $path ]($style)[$read_only ]($read_only_style)"
 [git_branch]
 style = "bg:green fg:crust"
 format = "[ $symbol$branch(:$remote_branch) ]($style)"
+truncation_length = 28
 
 [git_commit]
 commit_hash_length = 7
@@ -159,8 +160,12 @@ style = "bg:blue fg:crust"
 only_with_files = true
 format = "[ $symbol$context ]($style)"
 
+# Only in directories that have to do with Kubernetes
 [kubernetes]
 disabled = false
+detect_files = ["Chart.yaml", "helmfile.yaml", "kustomization.yaml", "kustomization.yml", "skaffold.yaml", "Tiltfile"]
+detect_folders = ["k8s", "kubernetes", "helm", "charts"]
+detect_env_vars = ["KUBECONFIG"]
 symbol = "󱃾 "
 style = "bg:blue fg:crust"
 format = "[ $symbol$context( \\($namespace\\)) ]($style)"
