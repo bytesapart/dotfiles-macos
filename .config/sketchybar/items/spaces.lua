@@ -10,7 +10,7 @@ local max_spaces = 16
 
 -- Item widths in points (with the gap to the next one), to fit the list left
 -- of the notch: a desktop without icons, only its number, one app icon, ...
-local width = { space = 39, number_only = 36, two_digits = 9, app = 22, app_name_char = 8.5 }
+local width = { space = 38, number_only = 35, two_digits = 9, app = 22, app_name_char = 8.5 }
 local left_edge = 46    -- end of the apple item
 local indicator = 34    -- the menus/spaces switch behind the list
 local min_app_name = 6  -- characters; the front app's name is hidden below that

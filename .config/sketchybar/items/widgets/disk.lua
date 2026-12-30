@@ -2,11 +2,11 @@ local colors = require("colors")
 local icons = require("icons")
 local settings = require("settings")
 
--- Free space on the startup disk, in the same frame as the memory
+-- Free space on the startup disk
 local disk = sbar.add("item", "widgets.disk", {
   position = "right",
   padding_left = settings.paddings,
-  padding_right = 0,
+  padding_right = settings.paddings,
   icon = { string = icons.disk, color = colors.blue },
   label = {
     string = "??G",
@@ -73,6 +73,7 @@ disk:subscribe("mouse.exited.global", function()
   disk:set({ popup = { drawing = false } })
 end)
 
-sbar.add("bracket", "widgets.memory.bracket", { "widgets.memory", disk.name }, {
+-- Last widget before the notch, so no padding item after it
+sbar.add("bracket", "widgets.disk.bracket", { disk.name }, {
   background = { color = colors.bg1 },
 })
