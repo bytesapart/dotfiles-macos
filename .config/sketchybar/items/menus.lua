@@ -45,17 +45,57 @@ local menu_padding = sbar.add("item", "menu.padding", {
   width = 5
 })
 
+-- Room for the menus: from the end of the apple item to the desktop switch in
+-- front of the notch (the same numbers as in items/spaces.lua)
+local left_edge, indicator = 46, 34
+local end_padding = 9 -- at least, between the frame and the first and last name
+-- Roomiest first: font size, points per character and padding on each side
+local styles = {}
+for padding = 9, 4, -1 do
+  styles[#styles + 1] = { size = 13, char = 7.4, padding = padding }
+end
+for padding = 5, 3, -1 do
+  styles[#styles + 1] = { size = 12, char = 6.9, padding = padding }
+end
+
+-- The roomiest style in which all names fit; apps like Xcode or IntelliJ
+-- would run behind the notch otherwise
+local function fitting_style(names)
+  local room = settings.notch.left - left_edge - indicator - 5
+    - 2 * end_padding
+  local chars = 0
+  for _, name in ipairs(names) do chars = chars + (utf8.len(name) or #name) end
+  for _, style in ipairs(styles) do
+    if chars * style.char + #names * 2 * style.padding <= room then return style end
+  end
+  return styles[#styles]
+end
+
 local function update_menus(env)
   sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -l", function(menus)
     if not menus_shown then return end
     sbar.set('/menu\\..*/', { drawing = false })
     menu_padding:set({ drawing = true })
-    local id = 1
+    local names = {}
     for menu in string.gmatch(menus, '[^\r\n]+') do
-      if id <= max_items then
-        menu_items[id]:set( { label = menu, drawing = true } )
-      else break end
-      id = id + 1
+      if #names < max_items then names[#names + 1] = menu end
+    end
+    local style = fitting_style(names)
+    local outer = style.padding // 3
+    local inner = style.padding - outer
+    local ends = math.max(inner, end_padding - outer)
+    for id, name in ipairs(names) do
+      menu_items[id]:set({
+        drawing = true,
+        padding_left = outer,
+        padding_right = outer,
+        label = {
+          string = name,
+          font = { size = style.size },
+          padding_left = id == 1 and ends or inner,
+          padding_right = id == #names and ends or inner,
+        },
+      })
     end
   end)
 end
