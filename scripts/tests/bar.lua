@@ -291,6 +291,31 @@ do -- free space over time: { minutes to wait, GB free, expected label and chang
   os.time = real_time
 end
 
+do -- the battery's popup, with the real commands and then with made-up answers
+  local function row(...)
+    for _, item in pairs(items) do
+      for _, title in ipairs({ ... }) do
+        if item.props.icon and item.props.icon.string == title then return item.props.label.string end
+      end
+    end
+  end
+  commands = {}
+  click("widgets.battery")
+  local asked = commands
+  for _, command in ipairs(asked) do command[2](run(command[1])) end
+  check(row("Charger:"):match("^%d+ W$") or row("Charger:") == "None", "battery: charger " .. row("Charger:"))
+  check(row("Power use:"):match("^%d+ W$"), "battery: power use " .. row("Power use:"))
+  check(row("Health:"):match("^%d+%%, %d+ cycles$"), "battery: health " .. row("Health:"))
+  asked[1][2]("Now drawing from 'Battery Power'\n -InternalBattery-0\t62%; discharging; 3:41 remaining present: true")
+  asked[2][2]('"Watts"=0\n"SystemLoad"=11840\n')
+  asked[3][2]("garbage")
+  check(row("Time remaining:") == "3:41h" and row("Charger:") == "None" and row("Power use:") == "12 W",
+    "battery: without a charger")
+  check(row("Health:"):match("cycles$"), "battery: a bad answer keeps the last health")
+  fire("mouse.exited.global")
+  check(props("widgets.battery").popup.drawing == false, "battery: the popup closes when the pointer leaves")
+end
+
 commands = {}
 click("widgets.cpu")
 answer("top_processes.sh cpu", "Orca\t120%\nGoogle Chrome\t9%\n")

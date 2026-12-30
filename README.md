@@ -229,8 +229,8 @@ every desktop. Add more apps to the rules in `.config/yabai/yabairc`.
   list together.
 * **Popups:** click a widget for details, click again or move away to close.
   The date opens a month calendar with arrows to change month (a click on a
-  day opens Calendar). Right-click on the date, weather, volume, CPU, memory or
-  disk opens the matching app or settings.
+  day opens Calendar). Right-click on the date, weather, battery, volume, CPU,
+  memory or disk opens the matching app or settings.
 * **Disk** shows the free space. Its icon becomes a red arrow when that shrinks so
   fast that the disk would be full within the hour. The popup has the last ten minutes.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.

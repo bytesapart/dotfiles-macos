@@ -17,20 +17,18 @@ local battery = sbar.add("item", "widgets.battery", {
   popup = { align = "center" }
 })
 
-local remaining_time = sbar.add("item", {
-  position = "popup." .. battery.name,
-  icon = {
-    string = "Time remaining:",
-    width = 100,
-    align = "left"
-  },
-  label = {
-    string = "??:??h",
-    width = 100,
-    align = "right"
-  },
-})
+local function popup_row(title)
+  return sbar.add("item", {
+    position = "popup." .. battery.name,
+    icon = { string = title, width = 100, align = "left" },
+    label = { string = "–", width = 130, align = "right" },
+  })
+end
 
+local remaining_time = popup_row("Time remaining:")
+local charger = popup_row("Charger:")
+local power_use = popup_row("Power use:")
+local health = popup_row("Health:")
 
 battery:subscribe({"routine", "power_source_change", "system_woke"}, function()
   sbar.exec("pmset -g batt", function(batt_info)
@@ -79,24 +77,51 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function()
   end)
 end)
 
-battery:subscribe("mouse.clicked", function(env)
-  local drawing = battery:query().popup.drawing
-  battery:set( { popup = { drawing = "toggle" } })
+local function show_details()
+  sbar.exec("pmset -g batt", function(batt_info)
+    local found, _, remaining = batt_info:find(" (%d+:%d+) remaining")
+    local title, label = "Time remaining:", found and remaining .. "h" or "No estimate"
+    if batt_info:find("; charged") then
+      title, label = "Battery:", "Full"
+    elseif batt_info:find("; charging") or batt_info:find("; finishing charge") then
+      title = "Until full:"
+    elseif batt_info:find("AC Power") then
+      title, label = "Battery:", "Not charging"
+    end
+    remaining_time:set({ icon = title, label = label })
+  end)
 
-  if drawing == "off" then
-    sbar.exec("pmset -g batt", function(batt_info)
-      local found, _, remaining = batt_info:find(" (%d+:%d+) remaining")
-      local title, label = "Time remaining:", found and remaining .. "h" or "No estimate"
-      if batt_info:find("; charged") then
-        title, label = "Battery:", "Full"
-      elseif batt_info:find("; charging") or batt_info:find("; finishing charge") then
-        title = "Until full:"
-      elseif batt_info:find("AC Power") then
-        title, label = "Battery:", "Not charging"
-      end
-      remaining_time:set({ icon = title, label = label })
-    end)
+  -- What the whole Mac draws, and what the charger can give (the list also has
+  -- entries of 0 W)
+  sbar.exec([[ioreg -rn AppleSmartBattery | grep -oE '"(SystemLoad|Watts)"=[0-9]+']], function(output)
+    local watts = 0
+    for value in output:gmatch('"Watts"=(%d+)') do watts = math.max(watts, tonumber(value)) end
+    local load = tonumber(output:match('"SystemLoad"=(%d+)') or 0)
+    charger:set({ label = watts > 0 and watts .. " W" or "None" })
+    power_use:set({ label = load > 0 and string.format("%.0f W", load / 1000) or "–" })
+  end)
+
+  -- The same health as in System Settings
+  sbar.exec("system_profiler SPPowerDataType", function(output)
+    local percent, cycles = output:match("Maximum Capacity: (%d+)%%"), output:match("Cycle Count: (%d+)")
+    if percent and cycles then
+      health:set({ label = percent .. "%, " .. cycles .. " cycles" })
+    end
+  end)
+end
+
+battery:subscribe("mouse.clicked", function(env)
+  if env.BUTTON == "right" then
+    sbar.exec("open 'x-apple.systempreferences:com.apple.Battery-Settings.extension'")
+    return
   end
+  local drawing = battery:query().popup.drawing
+  battery:set({ popup = { drawing = "toggle" } })
+  if drawing == "off" then show_details() end
+end)
+
+battery:subscribe("mouse.exited.global", function()
+  battery:set({ popup = { drawing = false } })
 end)
 
 sbar.add("bracket", "widgets.battery.bracket", { battery.name }, {
