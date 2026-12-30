@@ -285,6 +285,9 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   `.config/bat/themes/Catppuccin Mocha.tmTheme` (run `bat cache --build`
   after checkout). `tldr <cmd>` (tealdeer) gives short man pages.
 
+After `cd` the shell shows what is in the new directory, at most a dozen lines
+(`CD_LISTING=0` in `.zshrc` turns that off).
+
 Shells without a prompt that read `.zshrc`, such as those of Claude Code, only get
 the paths and settings at its top: there `cd`, `cat`, `stat` and `log` are the
 standard ones.

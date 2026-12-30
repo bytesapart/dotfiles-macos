@@ -175,6 +175,37 @@ alias cat='bat --paging=never'
 alias lg='lazygit'
 alias ff='fastfetch'
 
+# After `cd` and the like, show what is in the new directory, at most a dozen
+# lines. Not when the line does more than that (cd x && make).
+# To turn it off: CD_LISTING=0
+_cd_from=
+function _cd_listing_before () {
+  _cd_from=
+  [[ $1 == *[$';&|\n']* ]] || _cd_from=$PWD
+}
+function _cd_listing_after () {
+  local from=$_cd_from
+  _cd_from=
+  [[ -n $from && $from != $PWD && ${CD_LISTING:-1} != 0 ]] || return 0
+  local -a items lines
+  items=(*(N))
+  if (( $#items > 1000 )); then
+    print -P "%F{8}$#items items%f"
+    return 0
+  fi
+  lines=(${(f)"$(eza --grid --width $COLUMNS --icons=always --color=always --group-directories-first 2>/dev/null)"})
+  if (( $#lines > 12 )); then
+    print -rl -- $lines[1,11]
+    print -P "%F{8}… $#items items in all, ls shows them%f"
+  elif (( $#lines )); then
+    print -rl -- $lines
+  fi
+  return 0
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook preexec _cd_listing_before
+add-zsh-hook precmd _cd_listing_after
+
 # fzf with fd as the backend (Ctrl-T files, Ctrl-R history, Alt-C dirs)
 export FZF_DEFAULT_OPTS="--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 --color=selected-bg:#45475a --layout=reverse --border=rounded --height=45%"
 export FZF_DEFAULT_COMMAND="fd --type f --hidden --exclude .git"
