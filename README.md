@@ -211,6 +211,10 @@ empty.
 Closing the focused window hands the keyboard to the next one on the desktop
 (`.config/yabai/refocus.sh`), so there is no need to click first.
 
+Phones in a window (iOS Simulator, Android emulator, iPhone Mirroring) and Stickies
+float instead of being tiled. Picture-in-picture videos float above everything, on
+every desktop. Add more apps to the rules in `.config/yabai/yabairc`.
+
 ## Bar
 
 `.config/sketchybar/` (SbarLua). Everything stays clear of the notch.
