@@ -8,6 +8,7 @@ local icons = {
     gear = "􀍟",
     cpu = "􀫥",
     memory = "\u{100AE6}",
+    disk = "\u{100902}",
     clipboard = "􀉄",
     chevron = { left = "\u{100189}", right = "\u{10018A}" },
 
@@ -64,6 +65,7 @@ local icons = {
     gear = "",
     cpu = "",
     memory = "\u{F035B}",
+    disk = "\u{F02CA}",
     clipboard = "Missing Icon",
     chevron = { left = "\u{F0141}", right = "\u{F0142}" },
 

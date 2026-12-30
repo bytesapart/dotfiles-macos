@@ -4,13 +4,15 @@ local settings = require("settings")
 
 local battery = sbar.add("item", "widgets.battery", {
   position = "right",
+  padding_left = settings.paddings,
+  padding_right = settings.paddings,
   icon = {
     font = {
       style = settings.font.style_map["Regular"],
       size = 19.0,
     }
   },
-  label = { font = { family = settings.font.numbers } },
+  label = { font = { family = settings.font.numbers, size = 12.0 } },
   update_freq = 180,
   popup = { align = "center" }
 })

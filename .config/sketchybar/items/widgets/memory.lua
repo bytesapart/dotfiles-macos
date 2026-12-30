@@ -75,12 +75,3 @@ end)
 mem:subscribe("mouse.exited.global", function()
   mem:set({ popup = { drawing = false } })
 end)
-
-sbar.add("bracket", "widgets.memory.bracket", { mem.name }, {
-  background = { color = colors.bg1 },
-})
-
-sbar.add("item", "widgets.memory.padding", {
-  position = "right",
-  width = settings.group_paddings,
-})

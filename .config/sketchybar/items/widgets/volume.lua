@@ -4,19 +4,10 @@ local settings = require("settings")
 
 local popup_width = 250
 
-local volume_percent = sbar.add("item", "widgets.volume1", {
+local volume_icon = sbar.add("item", "widgets.volume", {
   position = "right",
-  icon = { drawing = false },
-  label = {
-    string = "??%",
-    padding_left = -1,
-    font = { family = settings.font.numbers }
-  },
-})
-
-local volume_icon = sbar.add("item", "widgets.volume2", {
-  position = "right",
-  padding_right = -1,
+  padding_left = settings.paddings,
+  padding_right = settings.paddings,
   icon = {
     string = icons.volume._100,
     width = 0,
@@ -38,8 +29,7 @@ local volume_icon = sbar.add("item", "widgets.volume2", {
 })
 
 local volume_bracket = sbar.add("bracket", "widgets.volume.bracket", {
-  volume_icon.name,
-  volume_percent.name
+  volume_icon.name
 }, {
   background = { color = colors.bg1 },
   popup = { align = "center" }
@@ -50,8 +40,15 @@ sbar.add("item", "widgets.volume.padding", {
   width = settings.group_paddings
 })
 
-local volume_slider = sbar.add("slider", popup_width, {
+-- The icon shows the level roughly; the number is next to the slider
+local volume_slider = sbar.add("slider", popup_width - 50, {
   position = "popup." .. volume_bracket.name,
+  label = {
+    string = "??%",
+    width = 40,
+    align = "right",
+    font = { family = settings.font.numbers },
+  },
   slider = {
     highlight_color = colors.blue,
     background = {
@@ -68,7 +65,7 @@ local volume_slider = sbar.add("slider", popup_width, {
   click_script = 'osascript -e "set volume output volume $PERCENTAGE"'
 })
 
-volume_percent:subscribe("volume_change", function(env)
+volume_icon:subscribe("volume_change", function(env)
   local volume = tonumber(env.INFO)
   local icon = icons.volume._0
   if volume > 60 then
@@ -81,14 +78,8 @@ volume_percent:subscribe("volume_change", function(env)
     icon = icons.volume._10
   end
 
-  local lead = ""
-  if volume < 10 then
-    lead = "0"
-  end
-
   volume_icon:set({ label = icon })
-  volume_percent:set({ label = lead .. volume .. "%" })
-  volume_slider:set({ slider = { percentage = volume } })
+  volume_slider:set({ slider = { percentage = volume }, label = volume .. "%" })
 end)
 
 local devices_listed = false
@@ -154,7 +145,4 @@ end
 
 volume_icon:subscribe("mouse.clicked", volume_toggle_details)
 volume_icon:subscribe("mouse.scrolled", volume_scroll)
-volume_percent:subscribe("mouse.clicked", volume_toggle_details)
-volume_percent:subscribe("mouse.exited.global", volume_collapse_details)
-volume_percent:subscribe("mouse.scrolled", volume_scroll)
-
+volume_icon:subscribe("mouse.exited.global", volume_collapse_details)
