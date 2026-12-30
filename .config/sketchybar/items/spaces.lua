@@ -18,6 +18,7 @@ local min_app_name = 6  -- characters; the front app's name is hidden below that
 local spaces = {}       -- [index] = { item, padding, selected, apps, visible, drawn, icons, label }
 local menus_shown = false
 local layout_chars      -- last max_chars sent to the front app item
+local scrolling = false
 
 -- Number of icons a desktop shows if each may show max_icons. 0: number only,
 -- which the current desktop never gets.
@@ -36,6 +37,19 @@ local function list_width(max_icons)
     end
   end
   return sum
+end
+
+-- Step through the desktops in the list, around its ends
+local current              -- last one switched to
+local function cycle(step)
+  if not current then return end
+  local i = current
+  repeat
+    i = (i - 1 + step) % max_spaces + 1
+    if i == current then return end
+  until #spaces[i].apps > 0
+  current = i -- now, not when the switch is done, or quick presses get lost
+  sbar.exec("yabai -m space --focus " .. i)
 end
 
 local function layout()
@@ -147,6 +161,7 @@ for i = 1, max_spaces, 1 do
 
   space:subscribe("space_change", function(env)
     local selected = env.SELECTED == "true"
+    if selected then current = i end
     -- Every item gets this event on a switch, but only two of them change
     if spaces[i].selected == selected then return end
     spaces[i].selected = selected
@@ -174,6 +189,15 @@ for i = 1, max_spaces, 1 do
       local op = (env.BUTTON == "right") and "--destroy" or "--focus"
       sbar.exec("yabai -m space " .. op .. " " .. env.SID)
     end
+  end)
+
+  -- One step per flick: a trackpad sends many scroll events for each
+  space:subscribe("mouse.scrolled", function(env)
+    local delta = tonumber(env.INFO.delta) or 0
+    if scrolling or delta == 0 then return end
+    scrolling = true
+    sbar.delay(0.3, function() scrolling = false end)
+    cycle(delta > 0 and -1 or 1)
   end)
 
   -- Every desktop gets this whenever the cursor leaves the bar
@@ -248,6 +272,12 @@ space_window_observer:subscribe("space_change", function(env)
     end
     if changed then layout() end
   end)
+end)
+
+-- alt - [ and alt - ] in .config/skhd/skhdrc
+sbar.add("event", "cycle_desktop")
+space_window_observer:subscribe("cycle_desktop", function(env)
+  cycle(env.STEP == "-1" and -1 or 1)
 end)
 
 -- Another display became active: the notch may be somewhere else

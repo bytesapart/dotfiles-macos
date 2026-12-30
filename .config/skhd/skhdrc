@@ -34,6 +34,22 @@ lalt - 0 : SPACES=($(yabai -m query --displays --display | jq '.spaces[]')) && [
            WID=$(yabai -m query --windows --space $SPACES[10] | jq -r '[.[] | select(.role == "AXWindow" and .subrole == "AXStandardWindow" and ."is-minimized" == false and ."is-hidden" == false and .frame.w > 0 and .frame.h > 0)] | sort_by(.frame.x, .frame.y) | .[0].id // empty'); \
            [[ -n $WID ]] && yabai -m window --focus $WID; }
 
+# Previous / next desktop among those in use: lalt - {[, ]}
+lalt - 0x21 : sketchybar --trigger cycle_desktop STEP=-1
+lalt - 0x1E : sketchybar --trigger cycle_desktop STEP=1
+
+# Back to the desktop before this one, and again to return: lalt - tab
+# (remote desktops keep the key, Windows switches apps with it)
+lalt - tab [
+  "shadow pc"       ~
+  "shadowpcdisplay" ~
+  "geforcenow"      ~
+  "nvidia geforce now" ~
+  "rustdesk"        ~
+  "virtualboxvm"    ~
+  *                 : yabai -m space --focus recent
+]
+
 # Window Navigation (through display borders): lalt - {j, k, l, ö}
 lalt - j    : yabai -m window --focus west  || yabai -m display --focus west
 lalt - k    : yabai -m window --focus south || yabai -m display --focus south

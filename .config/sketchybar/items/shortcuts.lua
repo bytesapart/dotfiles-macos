@@ -2,10 +2,13 @@ local colors = require("colors")
 local settings = require("settings")
 
 -- Cheat sheet of .config/skhd/skhdrc; keep the two in step. The keys are
--- those of a US keyboard (on a German one ; is ö, ' is ä and / is -).
+-- those of a US keyboard (on a German one ; is ö, ' is ä, / is -,
+-- [ is ü and ] is +).
 local sections = {
   { "Desktops",
     { "⌥ 1 … 0", "Go to desktop 1 to 10" },
+    { "⌥ [  ]", "Previous / next desktop in use" },
+    { "⌥ Tab", "Back to the last desktop" },
     { "⇧⌥ 1 … 0", "Take the window to desktop 1 to 10" },
     { "⇧⌥ P  N", "Take the window to the previous / next desktop" },
   },
