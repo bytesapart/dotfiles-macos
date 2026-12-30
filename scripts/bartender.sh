@@ -80,19 +80,22 @@ d['GoldenGateAllowsSystemItemHiding'] = not keep        # needed to hide Wi-Fi/c
 d['GoldenGateAutomaticallyHidesOverflowingItems'] = True
 d['GoldenGateBartenderBarAutohidesOnExit'] = True      # close on leave / focus change
 d['ClickingMenuBarTogglesBartender'] = False           # clicking empty bar / the notch does nothing
+# The notch panel keeps its music equalizer moving while music is paused, even
+# though sketchybar covers it: about 10% of a CPU core for nothing.
+d['notchbar.musicHideWhenPaused'] = True
 with open(path, 'wb') as f:
     plistlib.dump(d, f)
 print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")
 PY
 then
   print -u2 "Could not edit Bartender's prefs; left them unchanged."
-  open -a "Bartender 7"
+  open -g -a "Bartender 7"
   exit 1
 fi
-defaults import $DOMAIN "$tmp" || { print -u2 "Could not import Bartender's prefs."; open -a "Bartender 7"; exit 1; }
+defaults import $DOMAIN "$tmp" || { print -u2 "Could not import Bartender's prefs."; open -g -a "Bartender 7"; exit 1; }
 
 if ! osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "Bartender 7"; then
   osascript -e 'tell application "System Events" to make login item at end with properties {path:"/Applications/Bartender 7.app", hidden:false}' >/dev/null
 fi
-open -a "Bartender 7"
+open -g -a "Bartender 7"
 exit 0
