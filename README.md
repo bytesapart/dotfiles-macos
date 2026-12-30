@@ -148,11 +148,10 @@ SHA-256, and this section becomes unnecessary.
   single `MenuBarAgent` window (layer 25, full width, ~33 pt tall) that
   stays in place even while auto-hidden, above SketchyBar's default
   level. `bar.lua` sets `topmost = "on"` so the bar sits above it and
-  receives clicks. The native bar is deliberately *not* auto-hidden
-  (`_HIHideMenuBar` false): it stays underneath SketchyBar, so when you
-  click a hidden item in the Bartender Bar, Bartender can open its menu
-  straight from the real bar in one click (macOS 27 only opens status
-  item menus from the menu bar itself). That would also bury the native menu bar, so the
+  receives clicks. The native bar auto-hides (`_HIHideMenuBar` true), so
+  only SketchyBar shows. The catch: macOS 27 only opens status item menus
+  from the menu bar itself, so a hidden item picked in the Bartender Bar
+  can need a second click. `topmost` would also bury the native menu bar, so the
   `menubar_reveal` helper (`helpers/event_providers/menubar_reveal`)
   hides SketchyBar while the cursor touches the top edge and shows it
   again once the cursor is below the native bar. It also drops SketchyBar
@@ -171,8 +170,14 @@ SHA-256, and this section becomes unnecessary.
   overflows and Bartender's `…` is the only expander. That `…` is also a
   SketchyBar item (`items/bartender.lua`, right of the date) that runs
   `toggle bartender`, so the native bar can stay hidden; the Bartender
-  Bar closes on an outside click, on picking an item, or on `…` again. Keep Bartender's own
+  Bar closes when the cursor leaves it, on picking an item, or on `…` again. Keep Bartender's own
   menu bar item enabled, or the AppleScript toggle does nothing.
+* **Hotkeys die after a few days of uptime** with *"failed to connect to
+  socket"*, or `yabai -m space --focus` succeeds but nothing switches: macOS
+  deletes `/tmp` files untouched for 3 days, including yabai's sockets.
+  `yabairc` keeps them fresh. If `/tmp/yabai_$USER.socket` is already gone,
+  run `yabai --restart-service`; if `/tmp/yabai-sa_$USER.socket` is (it
+  belongs to the scripting addition in the Dock), run `killall Dock`.
 * **Transparent native menu bar:** turned opaque via
   `defaults write -g SLSMenuBarUseBlurredAppearance -bool true` (System
   Settings → Menu Bar → Show menu bar background).
@@ -215,7 +220,7 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   [eza](https://eza.rocks) with icons and git status, `cat` is
   [bat](https://github.com/sharkdp/bat) (syntax highlighting, theme in
   `.config/bat`), Ctrl-T/Ctrl-R/Alt-C run [fzf](https://github.com/junegunn/fzf)
-  over [fd](https://github.com/sharkdp/fd), `z <name>` is
+  over [fd](https://github.com/sharkdp/fd), `cd <name>` jumps with
   [zoxide](https://github.com/ajeetdsouza/zoxide), completions are
   colored via [vivid](https://github.com/sharkdp/vivid), and new
   terminals greet with `fastfetch`.
