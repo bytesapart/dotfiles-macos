@@ -307,6 +307,10 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 | `assets/wallpapers/` (133) | Catppuccin-Mocha rotation set → `~/Pictures/Wallpapers/Mocha/` |
 | `scripts/bartender.sh` | Bartender 7 as the only menu bar manager: only its `…` stays in the bar, every icon (system ones too) lives in the Bartender Bar; so macOS never shows `<<`. Turns on the menu bar background. `BARTENDER_KEEP_SYSTEM=1` keeps Wi-Fi/battery/Control Centre/clock visible |
 
+Before a commit, run `scripts/check.sh`. It takes a few seconds, changes nothing
+on the Mac, and checks the syntax of every script, that the `alt - /` list matches
+`skhdrc`, and what the bar shows (`scripts/tests/`).
+
 ## Reproduce this Mac
 
 ```sh
