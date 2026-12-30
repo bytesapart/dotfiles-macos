@@ -5,7 +5,7 @@ local settings = require("settings")
 -- Padding item required because of bracket
 sbar.add("item", { width = 5 })
 
-local apple = sbar.add("item", {
+local apple = sbar.add("item", "apple", {
   icon = {
     font = { size = 16.0 },
     string = icons.apple,
@@ -20,8 +20,11 @@ local apple = sbar.add("item", {
   },
   padding_left = 1,
   padding_right = 1,
-  click_script = "$CONFIG_DIR/helpers/menus/bin/menus -s 0"
+  popup = { align = "left", height = 24 },
 })
+
+-- Left-click: the Apple menu. Right-click or alt - /: the keyboard shortcuts
+require("items.shortcuts")(apple)
 
 -- Double border for apple using a single item bracket
 sbar.add("bracket", { apple.name }, {

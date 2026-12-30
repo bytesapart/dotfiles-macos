@@ -149,3 +149,6 @@ lalt - v : yabai -m window --insert south; skhd -k "cmd - n"
 
 # Toggle sketchybar
 shift + lalt - space : sketchybar --bar hidden=toggle
+
+# List of all these shortcuts (sketchybar, items/shortcuts.lua): lalt - /
+lalt - 0x2C : sketchybar --trigger toggle_shortcuts
