@@ -57,6 +57,7 @@ brew install eza
 brew install bat
 brew install fd
 brew install fzf
+brew install fzf-tab
 brew install git-delta
 brew install vivid
 brew install fastfetch
@@ -225,6 +226,11 @@ git config --global delta.hyperlinks true
 git config --global delta.syntax-theme 'Catppuccin Mocha'
 git config --global merge.conflictstyle diff3
 git config --global diff.colorMoved default
+# First push of a new branch without --set-upstream, forget branches deleted on
+# the remote, list the latest branches first
+git config --global push.autoSetupRemote true
+git config --global fetch.prune true
+git config --global branch.sort -committerdate
 
 # Start Services
 echo "Starting Services (grant permissions)..."

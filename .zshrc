@@ -139,7 +139,7 @@ autoload -Uz compinit
   done
   compinit -C -d $dump
 }
-zstyle ':completion:*' menu select
+zstyle ':completion:*' menu select  # without fzf-tab, see below
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
@@ -182,6 +182,19 @@ export MANROFFOPT="-c"
 # plugins last, since they wrap every key binding defined before them
 _cached starship 'starship init zsh --print-full-init'
 _cached zoxide 'zoxide init --cmd cd zsh'
+# Tab: completions as a searchable list, with a preview of files and directories
+# (< and > switch between groups). Before the plugins that wrap key bindings.
+if [[ -r $HOMEBREW_PREFIX/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh ]]; then
+  source $HOMEBREW_PREFIX/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh
+  zstyle ':completion:*' menu no
+  zstyle ':completion:*:descriptions' format '[%d]'
+  zstyle ':fzf-tab:*' use-fzf-default-opts yes
+  zstyle ':fzf-tab:*' switch-group '<' '>'
+  zstyle ':fzf-tab:*' fzf-pad 4         # the border and the input line
+  zstyle ':fzf-tab:*' fzf-min-height 12
+  zstyle ':fzf-tab:complete:(cd|ls|ll|la|lt|tree|eza|cat|bat|less|hx|vi|vim|nvim|open|cp|mv|rm):*' fzf-preview \
+    'if [[ -d $realpath ]]; then eza --tree --level=1 --icons=always --color=always $realpath; elif [[ -f $realpath ]]; then bat --color=always --style=numbers --line-range=:200 $realpath; fi 2>/dev/null'
+fi
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6c7086"
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1   # bind once instead of before every prompt
 source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
