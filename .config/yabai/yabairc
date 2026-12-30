@@ -38,4 +38,13 @@ yabai -m rule --add label="Select file to save to" app="^Inkscape$" title="Selec
 
 yabai -m config layout bsp
 
+# macOS deletes anything in /tmp untouched for 3 days (tmp_cleaner), including
+# yabai's two sockets. Without yabai_$USER.socket every `yabai -m` call fails;
+# without yabai-sa_$USER.socket (opened by the scripting addition inside the
+# Dock) switching spaces silently does nothing until the Dock restarts.
+# Keep yabai's files fresh for as long as this yabai runs.
+# (-a: macOS pgrep skips its own ancestors by default, and yabai is one here)
+yabai_pid=$(pgrep -a -ox -U "$(id -u)" yabai)
+(while kill -0 "$yabai_pid"; do touch -c /tmp/yabai_"$USER".* /tmp/yabai-sa_"$USER".*; sleep 43200; done) >/dev/null 2>&1 &
+
 echo "yabai configuration loaded.."
