@@ -202,6 +202,7 @@ of `l` and `p` on US layouts):
 | `shift + ctrl - j/k/l/ö`, `n/p` | Stack onto neighbor / cycle stack |
 | `ctrl + alt - j/k/l/ö`, `e`, `g` | Resize, balance, toggle gaps |
 | `shift + alt - space` | Toggle SketchyBar |
+| `alt - /` | List of all shortcuts (also: right-click the Apple logo) |
 
 Clicking a space in SketchyBar focuses it; right-click destroys it.
 
@@ -219,9 +220,13 @@ Clicking a space in SketchyBar focuses it; right-click destroys it.
   list together.
 * **Popups:** click a widget for details, click again or move away to close.
   The date opens a month calendar with arrows to change month (a click on a
-  day opens Calendar). Right-click on the date, weather, volume, CPU or memory
-  opens the matching app or settings.
+  day opens Calendar). Right-click on the date, weather, volume, CPU, memory or
+  disk opens the matching app or settings.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.
+* **Disk:** free space, orange below 30 GB and red below 10 GB. Finder shows
+  more, since it counts space macOS could still clear.
+* **Shortcuts:** right-click the Apple logo or press `alt - /`
+  (`items/shortcuts.lua`; keep it in step with `.config/skhd/skhdrc`).
 * **Weather** comes from [wttr.in](https://wttr.in), located by IP address.
 
 ## Terminal
@@ -246,7 +251,9 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   terminals greet with `fastfetch`.
 * **Git diffs** page through [delta](https://dandavison.github.io/delta/)
   with the Catppuccin Mocha bat syntax theme (`.install.sh` sets the
-  `git config` values; `n`/`N` jump between files in a diff). Man pages
+  `git config` values; `n`/`N` jump between files in a diff). It also
+  makes a plain `git push` work on new branches, forgets branches deleted on
+  the remote and lists the latest branches first. Man pages
   render through bat too, and the fzf pickers preview files with bat
   and directories with eza.
 * **TUIs too:** helix uses its built-in `catppuccin_mocha` theme, btop
@@ -256,7 +263,9 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
 * **Editing:** zsh-autosuggestions (ghost text, `→` accepts) and
   fast-syntax-highlighting are loaded; history is shared across shells,
   and `↑`/`↓` search it for what is already typed. Tab completes the
-  options of Homebrew tools too (gh, fd, rg, bat, eza, ...).
+  options of Homebrew tools too (gh, fd, rg, bat, eza, ...) and shows the
+  matches in a searchable [fzf-tab](https://github.com/Aloxaf/fzf-tab) list,
+  with a preview of files and directories.
 * **Fast start:** `.zshrc` saves the setup code of starship, zoxide, fzf
   and vivid in `~/.cache/zsh` and refreshes it when a tool is upgraded.
   Delete that folder to start over.
