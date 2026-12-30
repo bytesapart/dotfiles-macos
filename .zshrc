@@ -155,7 +155,9 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
-setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS
+# (without EXTENDED_HISTORY, closing a terminal rewrites the file without the time
+# stamps by which the other open ones find what is new)
+setopt SHARE_HISTORY EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS
 # Up/Down search history for what is already typed ("git" + Up: git commands)
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search
