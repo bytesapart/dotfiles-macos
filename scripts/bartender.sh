@@ -79,7 +79,10 @@ d['GoldenGateHideBartenderMenuBarItem'] = False
 d['GoldenGateAllowsSystemItemHiding'] = not keep        # needed to hide Wi-Fi/clock/...
 d['GoldenGateAutomaticallyHidesOverflowingItems'] = True
 d['GoldenGateBartenderBarAutohidesOnExit'] = True      # close on leave / focus change
-d['ClickingMenuBarTogglesBartender'] = False           # clicking empty bar / the notch does nothing
+# Only Bartender's own "..." or its AppleScript command opens the Bartender Bar.
+# By default a click on empty menu bar space does too, and Bartender counts
+# clicks on sketchybar as such: "..." opened the bar twice, i.e. closed it again.
+d['GoldenGateShowingHiddenItemsTrigger'] = 'Bar item clicked'
 # The notch panel keeps its music equalizer moving while music is paused, even
 # though sketchybar covers it: about 10% of a CPU core for nothing.
 d['notchbar.musicHideWhenPaused'] = True
