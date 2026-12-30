@@ -2,6 +2,45 @@ typeset -U PATH path FPATH fpath   # no duplicate entries
 export XDG_CONFIG_HOME="$HOME/.config"
 : ${HOMEBREW_PREFIX:=${${commands[brew]:h:h}:-/opt/homebrew}}
 
+# Color Scheme (Catppuccin Mocha)
+export BLACK=0xff11111b
+export WHITE=0xffcdd6f4
+export RED=0xfff38ba8
+export GREEN=0xffa6e3a1
+export BLUE=0xff89b4fa
+export YELLOW=0xfff9e2af
+export ORANGE=0xfffab387
+export MAGENTA=0xffcba6f7
+export GREY=0xff7f849c
+export TRANSPARENT=0x00000000
+export BG0=0xff1e1e2e
+export BG1=0xff313244
+export BG2=0xff45475a
+
+# rustup writes ~/.cargo/env; Homebrew's rust does not, so fall back to the bin dir
+if [[ -f "$HOME/.cargo/env" ]]; then
+  source "$HOME/.cargo/env"
+else
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
+# Only load conda into path but dont actually use the bloat that comes with it
+export PATH="$HOME/miniforge3/bin:/usr/local/anaconda3/bin:$PATH:$HOMEBREW_PREFIX/opt/llvm/bin"
+export NNN_TMPFILE="$HOME/.config/nnn/.lastd"
+export NNN_OPTS="AdHoU"
+export NNN_FCOLORS='c1e2272e006033f7c6d6abc4'
+export EDITOR=${commands[hx]:-vi}
+export VISUAL=$EDITOR
+
+# The dotfiles in $HOME are the work tree of a bare repository
+alias cfg="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
+
+# Claude Code and other agents read this file in a shell without a prompt and
+# keep what it defines. Paths and settings are all they need: below, `cd` jumps
+# to a similar directory when the one asked for does not exist, and `cat`,
+# `stat` and `log` are other programs than a script expects.
+[[ -o interactive ]] || return 0
+
 # _cached <tool> <command>: source what <command> prints, but run it only once
 # per installed version of <tool>. Saves starting several programs per shell.
 # (Named after the resolved path, which has the version in it for Homebrew:
@@ -38,7 +77,6 @@ alias stat="git status"
 alias gdiff="git diff HEAD"
 alias vdiff="git difftool HEAD"
 alias log="git log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit"
-alias cfg="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
 alias push="git push"
 alias g="lazygit"
 
@@ -90,36 +128,6 @@ function suyabai () {
     echo "sudoers file does not exist yet"
   fi
 }
-
-# Color Scheme (Catppuccin Mocha)
-export BLACK=0xff11111b
-export WHITE=0xffcdd6f4
-export RED=0xfff38ba8
-export GREEN=0xffa6e3a1
-export BLUE=0xff89b4fa
-export YELLOW=0xfff9e2af
-export ORANGE=0xfffab387
-export MAGENTA=0xffcba6f7
-export GREY=0xff7f849c
-export TRANSPARENT=0x00000000
-export BG0=0xff1e1e2e
-export BG1=0xff313244
-export BG2=0xff45475a
-
-# rustup writes ~/.cargo/env; Homebrew's rust does not, so fall back to the bin dir
-if [[ -f "$HOME/.cargo/env" ]]; then
-  source "$HOME/.cargo/env"
-else
-  export PATH="$HOME/.cargo/bin:$PATH"
-fi
-
-# Only load conda into path but dont actually use the bloat that comes with it
-export PATH="$HOME/miniforge3/bin:/usr/local/anaconda3/bin:$PATH:$HOMEBREW_PREFIX/opt/llvm/bin"
-export NNN_TMPFILE="$HOME/.config/nnn/.lastd"
-export NNN_OPTS="AdHoU"
-export NNN_FCOLORS='c1e2272e006033f7c6d6abc4'
-export EDITOR=${commands[hx]:-vi}
-export VISUAL=$EDITOR
 
 # --- terminal rice ---
 # completion: colored, menu-selectable, case-insensitive
