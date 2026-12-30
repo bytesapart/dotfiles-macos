@@ -49,6 +49,9 @@ brew install helix
 brew install starship
 brew install zsh-autosuggestions
 brew install zsh-fast-syntax-highlighting
+# Its first start downloads this file from GitHub with no time limit; use the
+# copy Homebrew installed instead.
+mkdir -p ~/.cache/fsh && cp -n "$(brew --prefix)/share/zsh-fast-syntax-highlighting/share/free_theme.zsh" ~/.cache/fsh/secondary_theme.zsh
 brew install zoxide
 brew install eza
 brew install bat

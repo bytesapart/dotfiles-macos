@@ -113,37 +113,41 @@ deleted_style = "bg:green fg:crust"
 format = '([+$added ]($added_style))([-$deleted ]($deleted_style))'
 
 # Languages: shown only inside matching projects (default detection).
+# No versions: starship would start each compiler/interpreter to ask for its
+# version on every prompt (50-200 ms per language, also in ~ if a stray .c or
+# .py file lies there).
 [python]
+symbol = " "
 style = "bg:teal fg:crust"
-format = "[ $symbol${pyenv_prefix}(${version} )(\\($virtualenv\\) )]($style)"
+format = "[ $symbol(\\($virtualenv\\) )]($style)"
 
 [rust]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [nodejs]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [golang]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [c]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [cpp]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [lua]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [zig]
 style = "bg:teal fg:crust"
-format = "[ $symbol($version )]($style)"
+format = "[ $symbol]($style)"
 
 [package]
 symbol = "󰏗 "

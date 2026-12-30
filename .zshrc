@@ -1,6 +1,27 @@
-# Source zsh plugins
-source $(brew --prefix)/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
-source $(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+typeset -U PATH path FPATH fpath   # no duplicate entries
+export XDG_CONFIG_HOME="$HOME/.config"
+: ${HOMEBREW_PREFIX:=${${commands[brew]:h:h}:-/opt/homebrew}}
+
+# _cached <tool> <command>: source what <command> prints, but run it only once
+# per installed version of <tool>. Saves starting several programs per shell.
+# (Named after the resolved path, which has the version in it for Homebrew:
+# bottles keep their build date, so comparing dates alone misses upgrades.)
+function _cached () {
+  local bin=${commands[$1]:A} dir=${XDG_CACHE_HOME:-$HOME/.cache}/zsh
+  [[ -n $bin ]] || return 1
+  local file=$dir/$1${bin//\//-}.zsh
+  if [[ ! -s $file || $bin -nt $file || $HOME/.zshrc -nt $file ]]; then
+    mkdir -p $dir
+    if eval "$2" >| $file.$$ && [[ -s $file.$$ ]]; then
+      rm -f $dir/$1-*.zsh(N)
+      mv -f $file.$$ $file
+    else
+      rm -f $file.$$
+      return 1
+    fi
+  fi
+  source $file
+}
 
 # Aliases for common dirs
 alias home="cd ~"
@@ -20,9 +41,6 @@ alias log="git log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d
 alias cfg="git --git-dir=$HOME/dotfiles/ --work-tree=$HOME"
 alias push="git push"
 alias g="lazygit"
-
-eval "$(starship init zsh)"
-eval "$(zoxide init --cmd cd zsh)"
 
 alias ssh="TERM=xterm-256color ssh"
 
@@ -96,19 +114,31 @@ else
 fi
 
 # Only load conda into path but dont actually use the bloat that comes with it
-export PATH="$HOME/miniforge3/bin:/usr/local/anaconda3/bin:$PATH:$(brew --prefix)/opt/llvm/bin"
+export PATH="$HOME/miniforge3/bin:/usr/local/anaconda3/bin:$PATH:$HOMEBREW_PREFIX/opt/llvm/bin"
 export NNN_TMPFILE="$HOME/.config/nnn/.lastd"
 export NNN_OPTS="AdHoU"
 export NNN_FCOLORS='c1e2272e006033f7c6d6abc4'
-export EDITOR="$(which hx)"
-export VISUAL="$(which hx)"
-export MANPAGER="$(which nvim) +Man!"
-export XDG_CONFIG_HOME="$HOME/.config"
+export EDITOR=${commands[hx]:-vi}
+export VISUAL=$EDITOR
 
 # --- terminal rice ---
 # completion: colored, menu-selectable, case-insensitive
-export LS_COLORS="$(vivid generate catppuccin-mocha 2>/dev/null)"
-autoload -Uz compinit && compinit -C
+_cached vivid 'print -r -- "export LS_COLORS=${(qq)$(vivid generate catppuccin-mocha)}"'
+# Homebrew's completions (gh, fd, rg, bat, eza, ...). Rebuilding the index is
+# slow, so only do it when a completion directory changed since the last time.
+fpath=($HOMEBREW_PREFIX/share/zsh/site-functions $fpath)
+autoload -Uz compinit
+() {
+  local dump=$HOME/.zcompdump dir
+  for dir in $fpath; do
+    if [[ $dir -nt $dump || $HOME/.zshrc -nt $dump ]]; then
+      rm -f $dump
+      compinit -d $dump
+      return
+    fi
+  done
+  compinit -C -d $dump
+}
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
@@ -117,7 +147,13 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
 SAVEHIST=50000
-setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
+setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS
+# Up/Down search history for what is already typed ("git" + Up: git commands)
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
 
 # prettier commands (all Catppuccin Mocha; themes in .config/eza, .config/bat)
 alias ls='eza --icons=auto --group-directories-first'
@@ -136,12 +172,20 @@ export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_ALT_C_COMMAND="fd --type d --hidden --exclude .git"
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {} 2>/dev/null || eza --tree --level=2 --icons=auto --color=always {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=auto --color=always {}'"
-source <(fzf --zsh)
+_cached fzf 'fzf --zsh'
 
 # colored man pages via bat
 export MANPAGER="sh -c 'col -bx | bat --language=man --plain'"
 export MANROFFOPT="-c"
-export ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6c7086"
+
+# prompt, smart cd (after compinit, or `cd <Tab>` is not completed), then the
+# plugins last, since they wrap every key binding defined before them
+_cached starship 'starship init zsh --print-full-init'
+_cached zoxide 'zoxide init --cmd cd zsh'
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6c7086"
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1   # bind once instead of before every prompt
+source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source $HOMEBREW_PREFIX/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
 
 # greeting in fresh interactive terminals
 [[ -o interactive && -t 1 ]] && fastfetch 2>/dev/null
