@@ -158,6 +158,17 @@ SAVEHIST=50000
 # (without EXTENDED_HISTORY, closing a terminal rewrites the file without the time
 # stamps by which the other open ones find what is new)
 setopt SHARE_HISTORY EXTENDED_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS
+# A command with a key or password written out in it can be recalled in this
+# terminal but is not saved to the file. (KEY=$OTHER and KEY=$(...) are saved)
+function _keep_secrets_out () {
+  local known='(^|[^[:alnum:]_-])(sk-|gh[pousr]_|github_pat_|hf_|xox[abeoprs]-|glpat-|npm_|rpa_|pypi-|AIza|AKIA|ASIA)[[:alnum:]_-]{16,}'
+  local header='authorization: *[a-z]+ +[^][$`<>{}"[:space:]]{6,}'
+  local value='(^|[^[:alnum:]_])[[:alnum:]_-]*(key|token|secret|password|passwd)=["'\'']?[^]["'\''$`<>{}[:space:]]{6,}'
+  [[ $1 =~ $known || ${1:l} =~ $header || ${1:l} =~ $value ]] && return 2
+  return 0
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook zshaddhistory _keep_secrets_out
 # Up/Down search history for what is already typed ("git" + Up: git commands)
 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search

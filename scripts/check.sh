@@ -29,9 +29,11 @@ syntax() {
 syntax                         >"$results/1" 2>&1 & jobs[1]=$!
 lua scripts/tests/shortcuts.lua >"$results/2" 2>&1 & jobs[2]=$!
 lua scripts/tests/bar.lua       >"$results/3" 2>&1 & jobs[3]=$!
+bash scripts/tests/nvim_secrets.sh >"$results/4" 2>&1 & jobs[4]=$!
+zsh -f scripts/tests/history.zsh   >"$results/5" 2>&1 & jobs[5]=$!
 
 status=0
-for i in 1 2 3; do
+for i in 1 2 3 4 5; do
   if wait "${jobs[$i]}"; then
     if [ "$1" = -v ]; then cat "$results/$i"; else tail -n 1 "$results/$i"; fi
   else
