@@ -37,6 +37,9 @@ sbar.add("bracket", { '/menu\\..*/' }, {
   background = { color = colors.bg1 }
 })
 
+-- items/spaces.lua hides and shows the desktops and the app name on the same event
+local menus_shown = false
+
 local menu_padding = sbar.add("item", "menu.padding", {
   drawing = false,
   width = 5
@@ -44,11 +47,12 @@ local menu_padding = sbar.add("item", "menu.padding", {
 
 local function update_menus(env)
   sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -l", function(menus)
+    if not menus_shown then return end
     sbar.set('/menu\\..*/', { drawing = false })
     menu_padding:set({ drawing = true })
-    id = 1
+    local id = 1
     for menu in string.gmatch(menus, '[^\r\n]+') do
-      if id < max_items then
+      if id <= max_items then
         menu_items[id]:set( { label = menu, drawing = true } )
       else break end
       id = id + 1
@@ -59,17 +63,13 @@ end
 menu_watcher:subscribe("front_app_switched", update_menus)
 
 space_menu_swap:subscribe("swap_menus_and_spaces", function(env)
-  local drawing = menu_items[1]:query().geometry.drawing == "on"
-  if drawing then
-    menu_watcher:set( { updates = false })
-    sbar.set("/menu\\..*/", { drawing = false })
-    sbar.set("/space\\..*/", { drawing = true })
-    sbar.set("front_app", { drawing = true })
-  else
-    menu_watcher:set( { updates = true })
-    sbar.set("/space\\..*/", { drawing = false })
-    sbar.set("front_app", { drawing = false })
+  -- Kept in a variable: asking the bar can time out while the Mac is busy
+  menus_shown = not menus_shown
+  menu_watcher:set({ updates = menus_shown })
+  if menus_shown then
     update_menus()
+  else
+    sbar.set("/menu\\..*/", { drawing = false })
   end
 end)
 

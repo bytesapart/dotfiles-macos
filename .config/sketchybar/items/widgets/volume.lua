@@ -91,11 +91,17 @@ volume_percent:subscribe("volume_change", function(env)
   volume_slider:set({ slider = { percentage = volume } })
 end)
 
+local devices_listed = false
+local function clear_devices()
+  if devices_listed then sbar.remove('/volume.device\\.*/') end
+  devices_listed = false
+end
+
 local function volume_collapse_details()
   local drawing = volume_bracket:query().popup.drawing == "on"
   if not drawing then return end
   volume_bracket:set({ popup = { drawing = false } })
-  sbar.remove('/volume.device\\.*/')
+  clear_devices()
 end
 
 local current_audio_device = "None"
@@ -111,10 +117,12 @@ local function volume_toggle_details(env)
     sbar.exec("SwitchAudioSource -t output -c", function(result)
       current_audio_device = result:sub(1, -2)
       sbar.exec("SwitchAudioSource -a -t output", function(available)
-        current = current_audio_device
-        local color = colors.grey
+        local current = current_audio_device
         local counter = 0
 
+        -- Still there if the popup was closed before this list arrived
+        clear_devices()
+        devices_listed = true
         for device in string.gmatch(available, '[^\r\n]+') do
           local color = colors.grey
           if current == device then

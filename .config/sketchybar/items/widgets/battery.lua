@@ -84,8 +84,15 @@ battery:subscribe("mouse.clicked", function(env)
   if drawing == "off" then
     sbar.exec("pmset -g batt", function(batt_info)
       local found, _, remaining = batt_info:find(" (%d+:%d+) remaining")
-      local label = found and remaining .. "h" or "No estimate"
-      remaining_time:set( { label = label })
+      local title, label = "Time remaining:", found and remaining .. "h" or "No estimate"
+      if batt_info:find("; charged") then
+        title, label = "Battery:", "Full"
+      elseif batt_info:find("; charging") or batt_info:find("; finishing charge") then
+        title = "Until full:"
+      elseif batt_info:find("AC Power") then
+        title, label = "Battery:", "Not charging"
+      end
+      remaining_time:set({ icon = title, label = label })
     end)
   end
 end)

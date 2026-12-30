@@ -10,6 +10,7 @@ return {
   magenta = 0xffcba6f7, -- mauve
   grey = 0xff7f849c, -- overlay 1
   transparent = 0x00000000,
+  accent = 0xffcba6f7, -- mauve: the current desktop
 
   bar = {
     bg = 0xf01e1e2e, -- base

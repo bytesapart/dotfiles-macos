@@ -3,21 +3,99 @@ local icons = require("icons")
 local settings = require("settings")
 local app_icons = require("helpers.app_icons")
 
-local spaces = {}
+-- One item per desktop. Empty desktops are hidden unless they are the current
+-- one (alt-N still reaches them), which keeps the list left of the notch.
+-- Full-screen apps get a desktop of their own, so allow for more than ten.
+local max_spaces = 16
 
-for i = 1, 10, 1 do
+-- Item widths in points (with the gap to the next one), to fit the list left
+-- of the notch: a desktop without icons, only its number, one app icon, ...
+local width = { space = 39, number_only = 36, two_digits = 9, app = 22, app_name_char = 8.5 }
+local left_edge = 46    -- end of the apple item
+local indicator = 34    -- the menus/spaces switch behind the list
+local min_app_name = 6  -- characters; the front app's name is hidden below that
+
+local spaces = {}       -- [index] = { item, padding, selected, apps, visible, drawn, icons, label }
+local menus_shown = false
+local layout_chars      -- last max_chars sent to the front app item
+
+-- Number of icons a desktop shows if each may show max_icons. 0: number only,
+-- which the current desktop never gets.
+local function icon_count(space, max_icons)
+  if max_icons == 0 and not space.selected then return 0 end
+  return math.max(1, math.min(max_icons, #space.apps)) -- an empty one shows a dash
+end
+
+local function list_width(max_icons)
+  local sum = 0
+  for i, space in ipairs(spaces) do
+    if space.visible then
+      local n = icon_count(space, max_icons)
+      sum = sum + (n == 0 and width.number_only or width.space + n * width.app)
+        + (i > 9 and width.two_digits or 0)
+    end
+  end
+  return sum
+end
+
+local function layout()
+  for _, space in ipairs(spaces) do
+    space.visible = not menus_shown and (space.selected or #space.apps > 0)
+  end
+
+  -- As many app icons per desktop as fit next to a short app name, then one
+  -- icon without the name, then only numbers
+  local room = settings.notch.left - left_edge - indicator
+  local max_icons = 5
+  while max_icons > 1
+    and list_width(max_icons) + min_app_name * width.app_name_char > room do
+    max_icons = max_icons - 1
+  end
+  if max_icons == 1 and list_width(1) > room then max_icons = 0 end
+
+  for _, space in ipairs(spaces) do
+    local n = icon_count(space, max_icons)
+    local label = " —"
+    if n > 0 and #space.apps > 0 then
+      label = table.concat(space.apps, "", 1, n)
+    end
+    -- Only send what changed: this runs for every window that opens or closes
+    if space.visible ~= space.drawn or label ~= space.label or (n > 0) ~= space.icons then
+      space.item:set({
+        drawing = space.visible,
+        icon = { padding_right = n > 0 and 5 or 10 },
+        label = { string = label, drawing = n > 0 },
+      })
+      space.padding:set({ drawing = space.visible })
+      space.drawn, space.label, space.icons = space.visible, label, n > 0
+    end
+  end
+
+  -- The front app's name gets the rest. No room or menus shown: hide it (the
+  -- current desktop shows the app's icon anyway)
+  local chars = math.min(24, math.floor((room - list_width(max_icons)) / width.app_name_char))
+  if menus_shown or chars < min_app_name then chars = 0 end
+  if chars ~= layout_chars then
+    sbar.set("front_app", { drawing = chars > 0, label = { max_chars = chars } })
+    layout_chars = chars
+  end
+end
+
+for i = 1, max_spaces, 1 do
   local space = sbar.add("space", "space." .. i, {
     space = i,
+    drawing = false,
+    updates = true, -- hidden items get no events otherwise
     icon = {
       font = { family = settings.font.numbers },
       string = i,
-      padding_left = 15,
-      padding_right = 8,
+      padding_left = 10,
+      padding_right = 5,
       color = colors.white,
-      highlight_color = colors.red,
+      highlight_color = colors.accent,
     },
     label = {
-      padding_right = 20,
+      padding_right = 11,
       color = colors.grey,
       highlight_color = colors.white,
       font = "sketchybar-app-font:Regular:16.0",
@@ -34,8 +112,6 @@ for i = 1, 10, 1 do
     popup = { background = { border_width = 5, border_color = colors.black } }
   })
 
-  spaces[i] = space
-
   -- Single item bracket for space items to achieve double border on highlight
   local space_bracket = sbar.add("bracket", { space.name }, {
     background = {
@@ -47,11 +123,14 @@ for i = 1, 10, 1 do
   })
 
   -- Padding space
-  sbar.add("space", "space.padding." .. i, {
+  local space_padding = sbar.add("space", "space.padding." .. i, {
     space = i,
+    drawing = false,
     script = "",
     width = settings.group_paddings,
   })
+
+  spaces[i] = { item = space, padding = space_padding, apps = {}, drawn = false }
 
   local space_popup = sbar.add("item", {
     position = "popup." .. space.name,
@@ -68,29 +147,40 @@ for i = 1, 10, 1 do
 
   space:subscribe("space_change", function(env)
     local selected = env.SELECTED == "true"
-    local color = selected and colors.grey or colors.bg2
+    -- Every item gets this event on a switch, but only two of them change
+    if spaces[i].selected == selected then return end
+    spaces[i].selected = selected
     space:set({
       icon = { highlight = selected, },
       label = { highlight = selected },
-      background = { border_color = selected and colors.black or colors.bg2 }
+      background = {
+        color = selected and colors.bg2 or colors.bg1,
+        border_color = selected and colors.black or colors.bg2,
+      }
     })
     space_bracket:set({
-      background = { border_color = selected and colors.grey or colors.bg2 }
+      background = { border_color = selected and colors.accent or colors.bg2 }
     })
+    layout()
   end)
 
+  local popup_used = false
   space:subscribe("mouse.clicked", function(env)
     if env.BUTTON == "other" then
       space_popup:set({ background = { image = "space." .. env.SID } })
       space:set({ popup = { drawing = "toggle" } })
+      popup_used = true
     else
       local op = (env.BUTTON == "right") and "--destroy" or "--focus"
       sbar.exec("yabai -m space " .. op .. " " .. env.SID)
     end
   end)
 
+  -- Every desktop gets this whenever the cursor leaves the bar
   space:subscribe("mouse.exited", function(_)
+    if not popup_used then return end
     space:set({ popup = { drawing = false } })
+    popup_used = false
   end)
 end
 
@@ -122,28 +212,55 @@ local spaces_indicator = sbar.add("item", {
 })
 
 space_window_observer:subscribe("space_windows_change", function(env)
-  local icon_line = ""
-  local no_app = true
-  for app, count in pairs(env.INFO.apps) do
-    no_app = false
-    local lookup = app_icons[app]
-    local icon = ((lookup == nil) and app_icons["Default"] or lookup)
-    icon_line = icon_line .. icon
-  end
+  local space = spaces[env.INFO.space]
+  if not space then return end
 
-  if (no_app) then
-    icon_line = " —"
+  -- pairs() has no fixed order: sort, or the icons change places at random
+  local names = {}
+  for app in pairs(env.INFO.apps) do names[#names + 1] = app end
+  table.sort(names)
+
+  -- One icon per kind: several unknown apps would all show the same one
+  local apps, seen = {}, {}
+  for _, app in ipairs(names) do
+    local icon = app_icons[app] or app_icons["Default"]
+    if not seen[icon] then
+      seen[icon] = true
+      apps[#apps + 1] = icon
+    end
   end
-  sbar.animate("tanh", 10, function()
-    spaces[env.INFO.space]:set({ label = icon_line })
+  space.apps = apps
+  layout()
+end)
+
+-- The bar only reports desktops that exist. When the last ones are closed (or
+-- a full-screen app quits), forget them or they keep taking up room.
+space_window_observer:subscribe("space_change", function(env)
+  sbar.exec("yabai -m query --spaces index", function(output)
+    local _, count = tostring(output):gsub('"index"', "")
+    if count == 0 then return end -- yabai did not answer
+    local changed = false
+    for i = count + 1, max_spaces do
+      if #spaces[i].apps > 0 or spaces[i].selected then
+        spaces[i].apps, spaces[i].selected = {}, nil
+        changed = true
+      end
+    end
+    if changed then layout() end
   end)
 end)
 
-spaces_indicator:subscribe("swap_menus_and_spaces", function(env)
-  local currently_on = spaces_indicator:query().icon.value == icons.switch.on
+-- Another display became active: the notch may be somewhere else
+space_window_observer:subscribe("display_change", function(env)
+  if settings.update_notch() then layout() end
+end)
+
+space_window_observer:subscribe("swap_menus_and_spaces", function(env)
+  menus_shown = not menus_shown
   spaces_indicator:set({
-    icon = currently_on and icons.switch.off or icons.switch.on
+    icon = menus_shown and icons.switch.off or icons.switch.on
   })
+  layout()
 end)
 
 spaces_indicator:subscribe("mouse.entered", function(env)

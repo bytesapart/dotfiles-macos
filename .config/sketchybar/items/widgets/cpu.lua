@@ -6,29 +6,25 @@ local settings = require("settings")
 -- the cpu load data, which is fired every 2.0 seconds.
 sbar.exec("killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_load/bin/cpu_load cpu_update 2.0")
 
-local cpu = sbar.add("graph", "widgets.cpu" , 42, {
+local cpu = sbar.add("graph", "widgets.cpu" , 20, {
   position = "right",
+  padding_left = settings.paddings,
+  padding_right = settings.paddings,
   graph = { color = colors.blue },
   background = {
-    height = 22,
+    height = 20,
     color = { alpha = 0 },
     border_color = { alpha = 0 },
     drawing = true,
   },
-  icon = { string = icons.cpu },
+  icon = { string = icons.cpu, color = colors.blue },
   label = {
-    string = "cpu ??%",
-    font = {
-      family = settings.font.numbers,
-      style = settings.font.style_map["Bold"],
-      size = 9.0,
-    },
+    string = "??%",
+    font = { family = settings.font.numbers, size = 12.0 },
+    -- fixed, or everything left of it moves whenever the load crosses 10%
+    width = 36,
     align = "right",
-    padding_right = 0,
-    width = 0,
-    y_offset = 4
   },
-  padding_right = settings.paddings + 6,
   popup = { align = "center" }
 })
 
@@ -63,6 +59,8 @@ local cpu_sys = sbar.add("item", {
 cpu:subscribe("cpu_update", function(env)
   -- Also available: env.user_load, env.sys_load
   local load = tonumber(env.total_load)
+  -- A negative number would be read as a command by the bar, not as a value
+  if not load or load < 0 or load > 100 then return end
   cpu:push({ load / 100. })
 
   local color = colors.blue
@@ -78,7 +76,8 @@ cpu:subscribe("cpu_update", function(env)
 
   cpu:set({
     graph = { color = color },
-    label = "cpu " .. env.total_load .. "%",
+    icon = { color = color },
+    label = string.format("%d%%", load),
   })
   cpu_user:set({ label = env.user_load .. "%" })
   cpu_sys:set({ label = env.sys_load .. "%" })
@@ -90,6 +89,10 @@ cpu:subscribe("mouse.clicked", function(env)
   else
     cpu:set({ popup = { drawing = "toggle" } })
   end
+end)
+
+cpu:subscribe("mouse.exited.global", function()
+  cpu:set({ popup = { drawing = false } })
 end)
 
 -- Background around the cpu item

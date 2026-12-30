@@ -45,6 +45,7 @@ sbar.default({
       shadow = { drawing = true },
     },
     blur_radius = 50,
+    height = 30, -- of a row; the bar's height otherwise
   },
   padding_left = 5,
   padding_right = 5,

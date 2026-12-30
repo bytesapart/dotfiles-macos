@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <string.h>
 
 struct cpu {
   host_t host;
@@ -16,12 +17,16 @@ struct cpu {
 };
 
 static inline void cpu_init(struct cpu* cpu) {
+  memset(cpu, 0, sizeof(*cpu));
   cpu->host = mach_host_self();
   cpu->count = HOST_CPU_LOAD_INFO_COUNT;
   cpu->has_prev_load = false;
 }
 
-static inline void cpu_update(struct cpu* cpu) {
+// Returns whether the load values are valid (they need two good readings).
+static inline bool cpu_update(struct cpu* cpu) {
+  bool valid = false;
+  cpu->count = HOST_CPU_LOAD_INFO_COUNT; // in/out parameter
   kern_return_t error = host_statistics(cpu->host,
                                         HOST_CPU_LOAD_INFO,
                                         (host_info_t)&cpu->load,
@@ -29,12 +34,15 @@ static inline void cpu_update(struct cpu* cpu) {
 
   if (error != KERN_SUCCESS) {
     printf("Error: Could not read cpu host statistics.\n");
-    return;
+    return false;
   }
 
   if (cpu->has_prev_load) {
+    // "nice" is user time of low priority processes (builds, for example)
     uint32_t delta_user = cpu->load.cpu_ticks[CPU_STATE_USER]
-                          - cpu->prev_load.cpu_ticks[CPU_STATE_USER];
+                          - cpu->prev_load.cpu_ticks[CPU_STATE_USER]
+                          + cpu->load.cpu_ticks[CPU_STATE_NICE]
+                          - cpu->prev_load.cpu_ticks[CPU_STATE_NICE];
 
     uint32_t delta_system = cpu->load.cpu_ticks[CPU_STATE_SYSTEM]
                             - cpu->prev_load.cpu_ticks[CPU_STATE_SYSTEM];
@@ -42,17 +50,16 @@ static inline void cpu_update(struct cpu* cpu) {
     uint32_t delta_idle = cpu->load.cpu_ticks[CPU_STATE_IDLE]
                           - cpu->prev_load.cpu_ticks[CPU_STATE_IDLE];
 
-    cpu->user_load = (double)delta_user / (double)(delta_system
-                                                     + delta_user
-                                                     + delta_idle) * 100.0;
-
-    cpu->sys_load = (double)delta_system / (double)(delta_system
-                                                      + delta_user
-                                                      + delta_idle) * 100.0;
-
-    cpu->total_load = cpu->user_load + cpu->sys_load;
+    double total = (double)delta_system + delta_user + delta_idle;
+    if (total > 0) {
+      cpu->user_load = delta_user / total * 100.0;
+      cpu->sys_load = delta_system / total * 100.0;
+      cpu->total_load = cpu->user_load + cpu->sys_load;
+      valid = true;
+    }
   }
 
   cpu->prev_load = cpu->load;
   cpu->has_prev_load = true;
+  return valid;
 }

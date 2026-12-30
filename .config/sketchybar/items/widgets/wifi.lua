@@ -28,6 +28,8 @@ local wifi_up = sbar.add("item", "widgets.wifi1", {
     },
     color = colors.red,
     string = "??? Bps",
+    width = 39, -- "999 KB"
+    align = "right",
   },
   y_offset = 4,
 })
@@ -51,6 +53,8 @@ local wifi_down = sbar.add("item", "widgets.wifi2", {
     },
     color = colors.blue,
     string = "??? Bps",
+    width = 39, -- "999 KB"
+    align = "right",
   },
   y_offset = -4,
 })
@@ -154,20 +158,27 @@ local router = sbar.add("item", {
 
 sbar.add("item", { position = "right", width = settings.group_paddings })
 
+-- "027KBps" -> "27 KB" (per second; there is no room to say so)
+local function speed(value)
+  local digits, unit = value:match("^(%d+)%s*(%a*)ps$")
+  if not digits then return value end
+  return tonumber(digits) .. " " .. (unit == "" and "B" or unit)
+end
+
 wifi_up:subscribe("network_update", function(env)
   local up_color = (env.upload == "000 Bps") and colors.grey or colors.red
   local down_color = (env.download == "000 Bps") and colors.grey or colors.blue
   wifi_up:set({
     icon = { color = up_color },
     label = {
-      string = env.upload,
+      string = speed(env.upload),
       color = up_color
     }
   })
   wifi_down:set({
     icon = { color = down_color },
     label = {
-      string = env.download,
+      string = speed(env.download),
       color = down_color
     }
   })
@@ -199,7 +210,10 @@ local function toggle_details()
     sbar.exec("ipconfig getifaddr en0", function(result)
       ip:set({ label = result })
     end)
-    sbar.exec("ipconfig getsummary en0 | awk -F ' SSID : '  '/ SSID : / {print $2}'", function(result)
+    -- macOS hides the network name from command line tools ("<redacted>"). The
+    -- list of known networks still has the last joined one at the top.
+    sbar.exec([==[name=$(ipconfig getsummary en0 | awk -F ' SSID : '  '/ SSID : / {print $2}')
+      case "$name" in "<redacted>") networksetup -listpreferredwirelessnetworks en0 | sed -n '2s/^[[:space:]]*//p' ;; *) echo "$name" ;; esac]==], function(result)
       ssid:set({ label = result })
     end)
     sbar.exec("networksetup -getinfo Wi-Fi | awk -F 'Subnet mask: ' '/^Subnet mask: / {print $2}'", function(result)
