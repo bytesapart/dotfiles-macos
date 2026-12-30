@@ -65,15 +65,16 @@ disk:subscribe({ "routine", "forced", "system_woke" }, function()
       color = colors.orange
     end
 
-    -- "↓" when at this pace the disk is full within the hour
+    -- An arrow for an icon when at this pace the disk is full within the hour (in
+    -- place of the disk: beside it, it would reach the notch)
     local gained, seconds = change(gb(free))
     local filling = gained < -0.5 and gb(free) / -gained * math.max(seconds, 300) < 3600
     if filling then color = colors.red end
 
     disk:set({
-      icon = { color = color },
+      icon = { string = filling and icons.wifi.download or icons.disk, color = color },
       label = {
-        string = string.format("%s%.0fG", filling and "↓" or "", gb(free)),
+        string = string.format("%.0fG", gb(free)),
         color = filling and colors.red or colors.white,
       },
     })

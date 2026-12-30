@@ -263,7 +263,7 @@ for _, name in ipairs({ "memory", "disk" }) do -- their real commands, on this M
   check(text("widgets." .. name) == value, name .. ": a bad answer keeps the last value")
 end
 
-do -- free space over time: { minutes to wait, GB free, expected label, expected change }
+do -- free space over time: { minutes to wait, GB free, expected label and change, filling up? }
   local real_time, now = os.time, 1700000000
   os.time = function(...) if ... then return real_time(...) end return now end
   local function row(title)
@@ -274,7 +274,7 @@ do -- free space over time: { minutes to wait, GB free, expected label, expected
   for _, step in ipairs({
     { 60, 50.0, "50G", "–" },
     { 1, 50.2, "50G", "+0.2 GB" },
-    { 4, 46.0, "↓46G", "-4.0 GB" },
+    { 4, 46.0, "46G", "-4.0 GB", true },
     { 4, 45.9, "46G", "-4.1 GB" },  -- slower: not full within the hour
     { 4, 45.9, "46G", "-0.1 GB" },   -- the drop is more than ten minutes ago
     { 60, 20.0, "20G", "–" },       -- not measured for an hour
@@ -284,8 +284,9 @@ do -- free space over time: { minutes to wait, GB free, expected label, expected
     commands = {}
     fire("routine", { SENDER = "routine" }, "widgets.disk")
     commands[1][2](("%.0f %.0f 0"):format(494e9 / 1024, step[2] * 1e9 / 1024))
-    check(text("widgets.disk") == step[3] and row("Last 10 min:") == step[4],
-      ("disk at %.1f GB: %s, %s"):format(step[2], text("widgets.disk"), row("Last 10 min:")))
+    local arrow = props("widgets.disk").icon.string ~= require("icons").disk
+    check(text("widgets.disk") == step[3] and row("Last 10 min:") == step[4] and arrow == (step[5] or false),
+      ("disk at %.1f GB: %s, %s%s"):format(step[2], text("widgets.disk"), row("Last 10 min:"), arrow and ", arrow" or ""))
   end
   os.time = real_time
 end
