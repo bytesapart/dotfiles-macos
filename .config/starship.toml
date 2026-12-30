@@ -4,7 +4,7 @@
 
 palette = "catppuccin_mocha"
 add_newline = false
-command_timeout = 1000
+command_timeout = 3000
 continuation_prompt = "[∙](overlay1) "
 
 # Left-hand powerline: [os/user] [directory] [git] [languages] [infra] [time]

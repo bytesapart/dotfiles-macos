@@ -88,7 +88,12 @@ export BG0=0xff1e1e2e
 export BG1=0xff313244
 export BG2=0xff45475a
 
-source "$HOME/.cargo/env"
+# rustup writes ~/.cargo/env; Homebrew's rust does not, so fall back to the bin dir
+if [[ -f "$HOME/.cargo/env" ]]; then
+  source "$HOME/.cargo/env"
+else
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
 
 # Only load conda into path but dont actually use the bloat that comes with it
 export PATH="$HOME/miniforge3/bin:/usr/local/anaconda3/bin:$PATH:$(brew --prefix)/opt/llvm/bin"

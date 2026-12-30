@@ -30,6 +30,7 @@ brew install bear
 brew install mas
 brew install gh
 brew install node
+brew install rust # cargo, for the helix language server below
 brew install ifstat
 brew install switchaudio-osx
 brew install skhd
@@ -170,7 +171,15 @@ sudo defaults write /Library/Preferences/com.apple.airport.bt.plist bluetoothCoe
 # Copying and checking out configuration files
 echo "Planting Configuration Files..."
 [ ! -d "$HOME/dotfiles" ] && git clone --bare git@github.com:bytesapart/dotfiles-macos.git $HOME/dotfiles
-git --git-dir=$HOME/dotfiles/ --work-tree=$HOME checkout master
+dot() { git --git-dir=$HOME/dotfiles/ --work-tree=$HOME "$@"; }
+# A bare clone has no fetch refspec, and checking out an existing clone's local
+# master never moves it forward: fetch and fast-forward, or $HOME goes stale.
+dot config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+if ! { dot fetch origin && dot checkout master && dot merge --ff-only origin/master; }; then
+  echo "error: could not update the dotfiles in $HOME (see git's message above)." >&2
+  echo "Commit or move the files it lists, then re-run this script." >&2
+  exit 1
+fi
 
 # Installing Fonts
 git clone git@github.com:shaunsingh/SFMono-Nerd-Font-Ligaturized.git /tmp/SFMono_Nerd_Font
