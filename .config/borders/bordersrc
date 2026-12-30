@@ -3,8 +3,8 @@
 options=(
 	style=round
 	width=6.0
-	hidpi=off
-	active_color=0xc0cdd6f4
+	hidpi=on                  # sharp on Retina displays
+	active_color=0xffcba6f7   # mauve, like the current desktop in sketchybar
 	inactive_color=0xc01e1e2e
 	background_color=0x301e1e2e
 )
