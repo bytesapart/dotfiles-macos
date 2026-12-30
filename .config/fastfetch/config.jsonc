@@ -20,7 +20,8 @@
     "packages",
     "shell",
     "terminal",
-    "wm",
+    // written out: looking it up takes three times as long as all the rest
+    { "type": "custom", "key": "Window Manager", "format": "Quartz Compositor (with yabai)" },
     "cpu",
     "memory",
     "disk",
