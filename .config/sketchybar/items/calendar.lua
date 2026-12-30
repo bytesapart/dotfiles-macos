@@ -170,9 +170,16 @@ local function show_today()
   show_month(now.year, now.month)
 end
 
+local function show_time()
+  cal:set({ icon = os.date("%a %d %b"), label = os.date("%H:%M") })
+end
+
 -- One subscription only: a second one for the same event replaces the first
 cal:subscribe({ "forced", "routine", "system_woke" }, function(env)
-  cal:set({ icon = os.date("%a %d %b"), label = os.date("%H:%M") })
+  show_time()
+  -- every 30 s, so once in the second half of each minute: be on time for the next
+  local second = os.time() % 60
+  if second >= 30 then sbar.delay(60 - second, show_time) end
   if env.SENDER == "forced" then show_today() end
 end)
 

@@ -10,6 +10,7 @@ local subscriptions = {}  -- { item, event, callback }
 local commands = {}       -- { command, callback } given to sbar.exec
 local messages = 0        -- number of :set() and sbar.set() calls
 local delayed             -- last function given to sbar.delay
+local delayed_for         -- and after how many seconds it should run
 
 local function merge(into, new)
   for key, value in pairs(new) do
@@ -34,7 +35,7 @@ end
 local function nothing() end
 sbar = {
   exec = function(command, callback) commands[#commands + 1] = { command, callback } end,
-  delay = function(_, callback) delayed = callback end,
+  delay = function(seconds, callback) delayed, delayed_for = callback, seconds end,
   animate = function(_, _, callback) callback() end,
   query = function(what) return what end,
   begin_config = nothing, end_config = nothing, event_loop = nothing,
@@ -356,6 +357,18 @@ end
 fire("forced", { SENDER = "forced" }, "widgets.calendar")
 check(text("widgets.calendar"):match("^%d%d:%d%d$") and props("widgets.calendar").icon.string,
   "date and time are shown after a reload")
+do -- the clock is refreshed every 30 s: it has to plan the change of minute itself
+  local real_time, wrong = os.time, {}
+  for second = 0, 59 do
+    os.time = function(...) if ... then return real_time(...) end return 1700000040 + second end
+    delayed, delayed_for = nil, nil
+    fire("routine", { SENDER = "routine" }, "widgets.calendar")
+    local planned = delayed and second + delayed_for
+    if planned ~= (second >= 30 and 60 or nil) then wrong[#wrong + 1] = second end
+  end
+  os.time = real_time
+  check(#wrong == 0, "the clock changes on the minute" .. (wrong[1] and ", not from second " .. wrong[1] or ""))
+end
 click("widgets.calendar")
 check(grid() == month(0), "the calendar opens on this month")
 local wrong = 0
