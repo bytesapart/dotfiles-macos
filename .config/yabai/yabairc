@@ -38,6 +38,11 @@ yabai -m rule --add label="Select file to save to" app="^Inkscape$" title="Selec
 
 yabai -m config layout bsp
 
+# Give the keyboard to the next window when the focused one is gone
+for event in window_destroyed window_minimized application_hidden application_terminated space_changed; do
+  yabai -m signal --add label="refocus_$event" event="$event" action="$HOME/.config/yabai/refocus.sh"
+done
+
 # macOS deletes anything in /tmp untouched for 3 days (tmp_cleaner), including
 # yabai's two sockets. Without yabai_$USER.socket every `yabai -m` call fails;
 # without yabai-sa_$USER.socket (opened by the scripting addition inside the
