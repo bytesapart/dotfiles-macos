@@ -23,8 +23,7 @@ brew bundle --file="$REPO/scripts/Brewfile" || {
 }
 
 # SbarLua (sketchybar lua API) + helper binaries
-if [ ! -f /opt/homebrew/lib/lua/5.4/sketchybar.so ] && \
-   [ ! -f /usr/local/lib/lua/5.4/sketchybar.so ]; then
+if [ ! -f "$HOME/.local/share/sketchybar_lua/sketchybar.so" ]; then
   say "Installing SbarLua…"
   (git clone https://github.com/FelixKratz/SbarLua.git /tmp/SbarLua \
     && cd /tmp/SbarLua && make install && rm -rf /tmp/SbarLua)
