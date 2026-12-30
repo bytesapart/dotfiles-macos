@@ -2,6 +2,7 @@
 # lazygit reads ~/Library/Application Support/lazygit/config.yml on macOS;
 # .install.sh copies this file there.
 gui:
+  nerdFontsVersion: "3" # file icons
   theme:
     activeBorderColor:
       - '#cba6f7'
@@ -30,3 +31,8 @@ gui:
       - '#cdd6f4'
     authorColors:
       '*': '#b4befe'
+git:
+  pagers:
+    # same diffs as `git diff` (delta is set up in .gitconfig)
+    - colorArg: always
+      pager: delta --paging=never
