@@ -75,11 +75,11 @@ defaults write com.apple.screencapture location -string "$HOME/Pictures/Screensh
 say "Configuring Bartender 7 (hide extras, no macOS '<<' overflow)…"
 zsh "$REPO/scripts/bartender.sh"
 
-# Native menu bar stays ON (not auto-hidden) but sketchybar (topmost) covers
-# it. Bartender can then open a hidden item's menu straight from the real bar
-# in one click; touching the top edge still shows the native bar (Apple and
-# app menus) via menubar_reveal.
-defaults write NSGlobalDomain _HIHideMenuBar -bool false
+# Native menu bar auto-hides so only sketchybar shows, same as .install.sh;
+# touching the top edge reveals it (Apple and app menus) via menubar_reveal.
+# defaults alone is not picked up live on macOS 27, System Events is.
+defaults write NSGlobalDomain _HIHideMenuBar -bool true
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true'
 
 # 7. Theme caches ---------------------------------------------------------------
 say "Rebuilding theme caches…"

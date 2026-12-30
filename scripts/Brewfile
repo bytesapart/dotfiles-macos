@@ -6,5 +6,7 @@ brew "jq"
 brew "nowplaying-cli"
 brew "switchaudio-osx"
 
-cask "bartender"
+# Skipped when installed by hand: the cask refuses to overwrite an existing app,
+# and setup.sh stops when brew bundle fails.
+cask "bartender" unless File.exist?("/Applications/Bartender 7.app")
 cask "ubersicht"

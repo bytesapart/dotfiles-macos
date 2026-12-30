@@ -28,13 +28,20 @@ fi
 if pgrep -x "Bartender 7" >/dev/null; then
   osascript -e 'tell application "Bartender 7" to quit' >/dev/null 2>&1
   for _ in {1..20}; do pgrep -x "Bartender 7" >/dev/null || break; sleep 0.3; done
+  # A running Bartender writes its own prefs back on quit, undoing this script.
+  if pgrep -x "Bartender 7" >/dev/null; then
+    print -u2 "Bartender 7 did not quit; quit it by hand, then re-run. Nothing changed."
+    exit 1
+  fi
 fi
 
 defaults export $DOMAIN "$HOME/Library/Preferences/bartender-prefs-backup-$(date +%Y%m%d-%H%M%S).plist" 2>/dev/null
 
-tmp=$(mktemp -t bartender).plist
+tmpdir=$(mktemp -d -t bartender) || exit 1
+trap 'rm -rf -- "$tmpdir"' EXIT
+tmp="$tmpdir/prefs.plist"
 defaults export $DOMAIN "$tmp" 2>/dev/null || plutil -create xml1 "$tmp"
-python3 -I - "$tmp" <<'PY'
+if ! python3 -I - "$tmp" <<'PY'
 import json, plistlib, sys
 path = sys.argv[1]
 with open(path, 'rb') as f:
@@ -77,7 +84,12 @@ with open(path, 'wb') as f:
     plistlib.dump(d, f)
 print(f"  {len(hidden)} icons in Bartender's hidden section; new icons go there too")
 PY
-defaults import $DOMAIN "$tmp" && rm -f "$tmp"
+then
+  print -u2 "Could not edit Bartender's prefs; left them unchanged."
+  open -a "Bartender 7"
+  exit 1
+fi
+defaults import $DOMAIN "$tmp" || { print -u2 "Could not import Bartender's prefs."; open -a "Bartender 7"; exit 1; }
 
 if ! osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "Bartender 7"; then
   osascript -e 'tell application "System Events" to make login item at end with properties {path:"/Applications/Bartender 7.app", hidden:false}' >/dev/null

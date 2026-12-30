@@ -7,6 +7,11 @@ local colors = require("colors")
 -- its settings (it is out of sight under sketchybar) or `toggle bartender`
 -- does nothing.
 
+-- For a while after it launches, Bartender answers "still loading menu bar
+-- items, try again in a moment": retry rather than open its window instead.
+-- (osascript launches Bartender if it is not running.)
+local toggle = [[for _ in 1 2 3 4 5 6 7 8 9 10; do osascript -e 'tell application "Bartender 7" to toggle bartender' >/dev/null 2>&1 && break; sleep 1; done]]
+
 -- Padding item required because of bracket
 sbar.add("item", { position = "right", width = settings.group_paddings })
 
@@ -27,7 +32,7 @@ local bartender = sbar.add("item", "widgets.bartender", {
     border_color = colors.black,
     border_width = 1,
   },
-  click_script = "osascript -e 'tell application \"Bartender 7\" to toggle bartender' >/dev/null 2>&1 || open -a 'Bartender 7'",
+  click_script = toggle,
 })
 
 -- Double border, matching the calendar

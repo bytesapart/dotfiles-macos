@@ -67,11 +67,11 @@ osascript -e 'tell application "System Events" to get the name of every login it
   && ok "Bartender 7 starts at login" || print "  add /Applications/Bartender 7.app in Settings → General → Login Items"
 
 # 7. One-time GUI finishes ----------------------------------------------------------
-say "Two one-time GUI finishes (cannot be scripted):"
+say "Three one-time GUI finishes (cannot be scripted):"
 print "  a) Wallpaper rotation: Settings → Wallpaper → Add Photo… → Choose Folder… →"
 print "     $HOME/Pictures/Wallpapers/Mocha → Shuffle, Every 30 Minutes, Randomly, Show on all Spaces."
 print "  b) Bartender: icons that appear later land in its hidden section; re-run"
 print "     zsh $REPO/scripts/bartender.sh after installing apps to sweep the rest."
-print "  c) Log out and back in once so the unhidden native menu bar + sketchybar stack."
+print "  c) Log out and back in once so the menu bar settings (auto-hide, spacing) reach every app."
 
 say "Permission pass complete."
