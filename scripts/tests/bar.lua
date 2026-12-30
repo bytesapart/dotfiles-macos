@@ -133,7 +133,7 @@ local function windows(desktop, apps)
 end
 
 assert(loadfile(dir .. "/init.lua"))()
-check(answer("stay_responsive.sh"), "the bar asks to stay quick in Game Mode")
+check(answer("bin/stay_responsive"), "the bar asks to stay quick in Game Mode")
 local settings, icons, colors = require("settings"), require("icons"), require("colors")
 
 -- Desktops ------------------------------------------------------------------

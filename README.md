@@ -232,6 +232,9 @@ every desktop. Add more apps to the rules in `.config/yabai/yabairc`.
   day opens Calendar). Right-click on the date, weather, volume, CPU, memory or
   disk opens the matching app or settings.
 * **Memory** is colored by macOS's memory pressure, not by how full it is.
+* **Game Mode:** a full-screen game (also Shadow PC, GeForce NOW) makes macOS slow
+  down everything else. The helper `stay_responsive` exempts the bar, yabai, skhd
+  and borders, so clicks and shortcuts stay quick.
 * **CPU and memory popups** list the five apps that use most of it (100% is one
   core; memory includes what is swapped out). Helper processes count towards
   their app.

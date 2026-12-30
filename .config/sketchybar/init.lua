@@ -5,7 +5,7 @@ sbar = require("sketchybar")
 -- sbar.set_bar_name("bottom_bar")
 
 -- Keep clicks quick while a game runs in full screen
-sbar.exec("$HOME/.config/yabai/stay_responsive.sh")
+sbar.exec("killall stay_responsive >/dev/null 2>&1; exec $CONFIG_DIR/helpers/event_providers/stay_responsive/bin/stay_responsive")
 
 -- Asks the bar for the display size, so load it before the messages are bundled
 require("settings")
