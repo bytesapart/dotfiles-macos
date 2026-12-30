@@ -205,14 +205,33 @@ of `l` and `p` on US layouts):
 
 Clicking a space in SketchyBar focuses it; right-click destroys it.
 
+## Bar
+
+`.config/sketchybar/` (SbarLua). Everything stays clear of the notch.
+
+* **Desktops:** only the ones with windows, plus the current one (mauve).
+  `alt - N` still reaches the empty ones. With many open, each shows fewer
+  app icons, then only its number. Full-screen apps get a desktop too.
+* **App icons** come from
+  [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font).
+  `helpers/icon_map.lua` is its unmodified list; add missing apps in
+  `helpers/app_icons.lua`. Update the font (URL in `.install.sh`) and the
+  list together.
+* **Popups:** click a widget for details, click again or move away to close.
+  The date opens a month calendar with arrows to change month (a click on a
+  day opens Calendar). Right-click opens the matching app.
+* **Memory** is colored by macOS's memory pressure, not by how full it is.
+* **Weather** comes from [wttr.in](https://wttr.in), located by IP address.
+
 ## Terminal
 
 kitty + zsh + starship, everything in Catppuccin Mocha:
 
 * **Prompt** (`.config/starship.toml`): left-side powerline —
-  `[OS] [directory] [git branch/commit/status/metrics] [language
-  versions] [docker/kubernetes] [duration · exit code · clock]`, then
-  `❯` on the next line.
+  `[OS] [directory] [git branch/commit/status/metrics] [languages]
+  [docker/kubernetes] [duration · exit code · clock]`, then `❯` on the
+  next line. Languages show without their version: asking every compiler
+  for it made each prompt wait.
 * **Tab bar** (`.config/kitty/kitty.conf`): rounded powerline pills,
   mauve active tab, margins and title fade. Shell integration is on
   except its `sudo` wrapper (see macOS 27 gotchas).
@@ -230,11 +249,16 @@ kitty + zsh + starship, everything in Catppuccin Mocha:
   render through bat too, and the fzf pickers preview files with bat
   and directories with eza.
 * **TUIs too:** helix uses its built-in `catppuccin_mocha` theme, btop
-  and lazygit use their Catppuccin ports (vendored under
+  and lazygit (diffs through delta) use their Catppuccin ports (vendored under
   `.config/btop/themes/` and `.config/lazygit/`), and fastfetch uses
   the compact config in `.config/fastfetch/`.
 * **Editing:** zsh-autosuggestions (ghost text, `→` accepts) and
-  fast-syntax-highlighting are loaded; history is shared across shells.
+  fast-syntax-highlighting are loaded; history is shared across shells,
+  and `↑`/`↓` search it for what is already typed. Tab completes the
+  options of Homebrew tools too (gh, fd, rg, bat, eza, ...).
+* **Fast start:** `.zshrc` saves the setup code of starship, zoxide, fzf
+  and vivid in `~/.cache/zsh` and refreshes it when a tool is upgraded.
+  Delete that folder to start over.
 * Themes live at `.config/eza/theme.yml` and
   `.config/bat/themes/Catppuccin Mocha.tmTheme` (run `bat cache --build`
   after checkout). `tldr <cmd>` (tealdeer) gives short man pages.
